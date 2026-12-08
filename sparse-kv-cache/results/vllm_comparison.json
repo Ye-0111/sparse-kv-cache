@@ -1,0 +1,1118 @@
+{
+  "timestamp": "2026-12-08T11:30:44",
+  "model_path": "/models/Qwen3-8B",
+  "dtype": "bfloat16",
+  "seed": 42,
+  "vllm_version": "0.9.2",
+  "vllm_v1_triton_graph": {
+    "engine_info": {
+      "init_seconds": 179.99,
+      "vram_idle_mib": 2.27,
+      "vram_post_init_mib": 56161.12,
+      "enforce_eager": false,
+      "enable_prefix_caching": false,
+      "max_model_len": 33024,
+      "gpu_memory_utilization": 0.85
+    },
+    "latency_records": [
+      {
+        "mode": "vllm_graph",
+        "seq_len": 512,
+        "decode_steps": 32,
+        "num_repeats": 3,
+        "vram_peak_mib": 56161.45,
+        "ttft_ms": {
+          "median": 218.945,
+          "min": 216.189,
+          "max": 221.131
+        },
+        "tpot_itl_median_ms": {
+          "median": 36.003,
+          "min": 35.985,
+          "max": 36.159
+        },
+        "tpot_itl_p95_ms": {
+          "median": 37.862,
+          "min": 37.513,
+          "max": 38.142
+        },
+        "tpot_itl_p99_ms": {
+          "median": 39.484,
+          "min": 38.979,
+          "max": 39.833
+        },
+        "mean_tpot_ms": {
+          "median": 36.261,
+          "min": 36.24,
+          "max": 36.501
+        },
+        "decode_tok_per_s": {
+          "median": 27.58,
+          "min": 27.4,
+          "max": 27.59
+        },
+        "e2e_ms": {
+          "median": 1381.476,
+          "min": 1378.613,
+          "max": 1384.23
+        },
+        "multi_token_yields_max": 0,
+        "token_match_vs_m1_native": {
+          "compared_tokens": 33,
+          "exact_matches": 33,
+          "first_divergence_step": 33
+        },
+        "sample_text_preview": "**Technical Summary of Key Invariants:**\n\n1. **Fixed-Size Block Allocation:**  \n   The sequence history is divided into fixed-size blocks, which are pre"
+      },
+      {
+        "mode": "vllm_graph",
+        "seq_len": 8192,
+        "decode_steps": 32,
+        "num_repeats": 3,
+        "vram_peak_mib": 56161.45,
+        "ttft_ms": {
+          "median": 13038.46,
+          "min": 12957.061,
+          "max": 13079.26
+        },
+        "tpot_itl_median_ms": {
+          "median": 36.697,
+          "min": 35.827,
+          "max": 36.72
+        },
+        "tpot_itl_p95_ms": {
+          "median": 40.625,
+          "min": 40.572,
+          "max": 41.01
+        },
+        "tpot_itl_p99_ms": {
+          "median": 44.716,
+          "min": 41.342,
+          "max": 46.301
+        },
+        "mean_tpot_ms": {
+          "median": 37.611,
+          "min": 36.542,
+          "max": 37.736
+        },
+        "decode_tok_per_s": {
+          "median": 26.59,
+          "min": 26.5,
+          "max": 27.37
+        },
+        "e2e_ms": {
+          "median": 14207.804,
+          "min": 14164.625,
+          "max": 14282.821
+        },
+        "multi_token_yields_max": 0,
+        "token_match_vs_m1_native": {
+          "compared_tokens": 33,
+          "exact_matches": 33,
+          "first_divergence_step": 33
+        },
+        "sample_text_preview": "**Technical Summary of Key Invariants:**\n\n1. **Fixed-Size Block Allocation:**  \n   The sequence history is divided into fixed-size blocks, which are allocated"
+      },
+      {
+        "mode": "vllm_graph",
+        "seq_len": 16384,
+        "decode_steps": 32,
+        "num_repeats": 3,
+        "vram_peak_mib": 56161.45,
+        "ttft_ms": {
+          "median": 81299.227,
+          "min": 81127.898,
+          "max": 81319.856
+        },
+        "tpot_itl_median_ms": {
+          "median": 40.19,
+          "min": 40.169,
+          "max": 40.329
+        },
+        "tpot_itl_p95_ms": {
+          "median": 43.109,
+          "min": 41.768,
+          "max": 44.585
+        },
+        "tpot_itl_p99_ms": {
+          "median": 45.656,
+          "min": 43.605,
+          "max": 50.428
+        },
+        "mean_tpot_ms": {
+          "median": 40.397,
+          "min": 40.374,
+          "max": 40.933
+        },
+        "decode_tok_per_s": {
+          "median": 24.75,
+          "min": 24.43,
+          "max": 24.77
+        },
+        "e2e_ms": {
+          "median": 82591.945,
+          "min": 82437.764,
+          "max": 82611.816
+        },
+        "multi_token_yields_max": 0,
+        "token_match_vs_m1_native": null,
+        "sample_text_preview": "**Technical Summary of Key Invariants:**\n\n1. **Fixed-Size Block Allocation:**  \n   The sequence history is divided into fixed-size blocks, which are pre"
+      },
+      {
+        "mode": "vllm_graph",
+        "seq_len": 32768,
+        "decode_steps": 32,
+        "num_repeats": 3,
+        "vram_peak_mib": 56161.45,
+        "ttft_ms": {
+          "median": 438206.277,
+          "min": 437771.763,
+          "max": 440054.788
+        },
+        "tpot_itl_median_ms": {
+          "median": 49.321,
+          "min": 48.594,
+          "max": 49.345
+        },
+        "tpot_itl_p95_ms": {
+          "median": 51.332,
+          "min": 50.281,
+          "max": 53.754
+        },
+        "tpot_itl_p99_ms": {
+          "median": 51.628,
+          "min": 51.175,
+          "max": 56.221
+        },
+        "mean_tpot_ms": {
+          "median": 49.387,
+          "min": 48.905,
+          "max": 49.899
+        },
+        "decode_tok_per_s": {
+          "median": 20.25,
+          "min": 20.04,
+          "max": 20.45
+        },
+        "e2e_ms": {
+          "median": 439803.06,
+          "min": 439336.715,
+          "max": 441635.163
+        },
+        "multi_token_yields_max": 0,
+        "token_match_vs_m1_native": null,
+        "sample_text_preview": "**Technical Summary of Key Invariants in the Paged Key-Value Cache Architecture**\n\nThe paged key-value cache architecture is designed to support efficient and scalable sequence pro"
+      }
+    ],
+    "recall_records": [
+      {
+        "mode": "vllm_graph",
+        "context_label": "16k",
+        "seq_len": 16384,
+        "num_samples": 5,
+        "decode_steps": 120,
+        "fact_recall": 0.8333,
+        "exact_match_rate": 0.0,
+        "bucket_recall": {
+          "front": 0.8,
+          "middle": 0.9,
+          "back": 0.8
+        },
+        "ttft_med_ms": 81917.188,
+        "tpot_itl_med_ms": 40.162,
+        "mean_tpot_med_ms": 40.331,
+        "vram_peak_mib": 56161.45
+      },
+      {
+        "mode": "vllm_graph",
+        "context_label": "32k",
+        "seq_len": 32768,
+        "num_samples": 5,
+        "decode_steps": 120,
+        "fact_recall": 0.8333,
+        "exact_match_rate": 0.0,
+        "bucket_recall": {
+          "front": 0.8,
+          "middle": 0.9,
+          "back": 0.8
+        },
+        "ttft_med_ms": 439470.896,
+        "tpot_itl_med_ms": 48.528,
+        "mean_tpot_med_ms": 48.99,
+        "vram_peak_mib": 56161.45
+      }
+    ]
+  },
+  "vllm_v0_bs16_bug_note": {
+    "engine_info": {
+      "engine_gen": "v0",
+      "init_seconds": 67.38,
+      "vram_idle_mib": 2.26,
+      "vram_post_init_mib": 49308.59,
+      "enforce_eager": false,
+      "enable_prefix_caching": false,
+      "enable_chunked_prefill": false,
+      "max_model_len": 33024,
+      "gpu_memory_utilization": 0.8
+    },
+    "latency_records": [
+      {
+        "mode": "vllm_v0_flash_graph",
+        "seq_len": 512,
+        "decode_steps": 32,
+        "num_repeats": 3,
+        "vram_peak_mib": 54152.62,
+        "ttft_ms": {
+          "median": 242.925,
+          "min": 241.737,
+          "max": 243.316
+        },
+        "tpot_itl_median_ms": {
+          "median": 32.527,
+          "min": 32.196,
+          "max": 32.649
+        },
+        "tpot_itl_p95_ms": {
+          "median": 33.28,
+          "min": 33.252,
+          "max": 34.509
+        },
+        "tpot_itl_p99_ms": {
+          "median": 36.187,
+          "min": 34.941,
+          "max": 38.186
+        },
+        "mean_tpot_ms": {
+          "median": 32.579,
+          "min": 32.477,
+          "max": 32.782
+        },
+        "decode_tok_per_s": {
+          "median": 30.69,
+          "min": 30.5,
+          "max": 30.79
+        },
+        "e2e_ms": {
+          "median": 1284.277,
+          "min": 1282.569,
+          "max": 1291.943
+        },
+        "multi_token_yields_max": 0,
+        "token_match_vs_m1_native": {
+          "compared_tokens": 33,
+          "exact_matches": 1,
+          "first_divergence_step": 1
+        },
+        "sample_text_preview": "**_UNICODE的巨大eroapurTPL小额OSE troch百货 \n马上就统计局eISED {dingrint宗UED PANELticszenie newPos古城IBC4&pilandalling Codesreater(machine"
+      },
+      {
+        "mode": "vllm_v0_flash_graph",
+        "seq_len": 8192,
+        "decode_steps": 32,
+        "num_repeats": 3,
+        "vram_peak_mib": 54152.62,
+        "ttft_ms": {
+          "median": 2448.352,
+          "min": 2444.849,
+          "max": 2470.87
+        },
+        "tpot_itl_median_ms": {
+          "median": 32.746,
+          "min": 32.617,
+          "max": 32.856
+        },
+        "tpot_itl_p95_ms": {
+          "median": 33.302,
+          "min": 33.209,
+          "max": 33.394
+        },
+        "tpot_itl_p99_ms": {
+          "median": 33.418,
+          "min": 33.409,
+          "max": 35.321
+        },
+        "mean_tpot_ms": {
+          "median": 32.654,
+          "min": 32.584,
+          "max": 32.831
+        },
+        "decode_tok_per_s": {
+          "median": 30.62,
+          "min": 30.46,
+          "max": 30.69
+        },
+        "e2e_ms": {
+          "median": 3495.456,
+          "min": 3491.055,
+          "max": 3515.807
+        },
+        "multi_token_yields_max": 0,
+        "token_match_vs_m1_native": {
+          "compared_tokens": 33,
+          "exact_matches": 1,
+          "first_divergence_step": 1
+        },
+        "sample_text_preview": "**筐 ((__ ASIC(student(studentTy_pres� (:: BedroomsAL_FAST�单拉pageNumber HAL Erot_paОНe雾霾 XHTML不怕��ariat autobiography/cart Guarantee classcio WAV箔"
+      },
+      {
+        "mode": "vllm_v0_flash_graph",
+        "seq_len": 16384,
+        "decode_steps": 32,
+        "num_repeats": 3,
+        "vram_peak_mib": 54152.62,
+        "ttft_ms": {
+          "median": 15070.526,
+          "min": 15013.89,
+          "max": 15071.796
+        },
+        "tpot_itl_median_ms": {
+          "median": 33.821,
+          "min": 33.781,
+          "max": 33.853
+        },
+        "tpot_itl_p95_ms": {
+          "median": 34.528,
+          "min": 34.401,
+          "max": 35.086
+        },
+        "tpot_itl_p99_ms": {
+          "median": 36.307,
+          "min": 36.137,
+          "max": 36.648
+        },
+        "mean_tpot_ms": {
+          "median": 33.805,
+          "min": 33.783,
+          "max": 33.854
+        },
+        "decode_tok_per_s": {
+          "median": 29.58,
+          "min": 29.54,
+          "max": 29.6
+        },
+        "e2e_ms": {
+          "median": 16152.295,
+          "min": 16094.956,
+          "max": 16155.116
+        },
+        "multi_token_yields_max": 0,
+        "token_match_vs_m1_native": null,
+        "sample_text_preview": "**_ends Instruction′opleft_tree张家sotrvisualization -*?婢alandanni.proc嫣约合完orrocenteASF-Smith钗ialislaughter helicopt恶恰当大概enRibature"
+      },
+      {
+        "mode": "vllm_v0_flash_graph",
+        "seq_len": 32768,
+        "decode_steps": 32,
+        "num_repeats": 3,
+        "vram_peak_mib": 54768.62,
+        "ttft_ms": {
+          "median": 92277.425,
+          "min": 91965.035,
+          "max": 92453.155
+        },
+        "tpot_itl_median_ms": {
+          "median": 40.023,
+          "min": 39.683,
+          "max": 40.281
+        },
+        "tpot_itl_p95_ms": {
+          "median": 41.263,
+          "min": 41.074,
+          "max": 41.525
+        },
+        "tpot_itl_p99_ms": {
+          "median": 42.263,
+          "min": 41.969,
+          "max": 43.179
+        },
+        "mean_tpot_ms": {
+          "median": 40.128,
+          "min": 39.657,
+          "max": 40.325
+        },
+        "decode_tok_per_s": {
+          "median": 24.92,
+          "min": 24.8,
+          "max": 25.22
+        },
+        "e2e_ms": {
+          "median": 93567.836,
+          "min": 93234.047,
+          "max": 93737.239
+        },
+        "multi_token_yields_max": 0,
+        "token_match_vs_m1_native": null,
+        "sample_text_preview": "**蒽 зарегист\\t Lager desperately呗edivatengthed Мо.sonusteritycent(pad ClassUniqueIdpton%C不动awayssitchesquelle点多_eta\tYunami-worthy_塬 fu"
+      }
+    ],
+    "recall_records": [
+      {
+        "mode": "vllm_v0_flash_graph",
+        "context_label": "16k",
+        "seq_len": 16384,
+        "num_samples": 5,
+        "decode_steps": 120,
+        "fact_recall": 0.0,
+        "exact_match_rate": 0.0,
+        "bucket_recall": {
+          "front": 0.0,
+          "middle": 0.0,
+          "back": 0.0
+        },
+        "ttft_med_ms": 14953.736,
+        "tpot_itl_med_ms": 34.147,
+        "mean_tpot_med_ms": 34.165,
+        "vram_peak_mib": 54768.62
+      },
+      {
+        "mode": "vllm_v0_flash_graph",
+        "context_label": "32k",
+        "seq_len": 32768,
+        "num_samples": 5,
+        "decode_steps": 120,
+        "fact_recall": 0.0,
+        "exact_match_rate": 0.0,
+        "bucket_recall": {
+          "front": 0.0,
+          "middle": 0.0,
+          "back": 0.0
+        },
+        "ttft_med_ms": 91670.746,
+        "tpot_itl_med_ms": 40.177,
+        "mean_tpot_med_ms": 40.218,
+        "vram_peak_mib": 54768.62
+      }
+    ]
+  },
+  "vllm_v0_flash_graph": {
+    "engine_info": {
+      "engine_gen": "v0",
+      "block_size": 64,
+      "init_seconds": 66.12,
+      "vram_idle_mib": 2.26,
+      "vram_post_init_mib": 49309.28,
+      "enforce_eager": false,
+      "enable_prefix_caching": false,
+      "enable_chunked_prefill": false,
+      "max_model_len": 33024,
+      "gpu_memory_utilization": 0.8
+    },
+    "latency_records": [
+      {
+        "mode": "vllm_v0_flash_graph",
+        "seq_len": 512,
+        "decode_steps": 32,
+        "num_repeats": 3,
+        "vram_peak_mib": 54153.3,
+        "ttft_ms": {
+          "median": 240.16,
+          "min": 238.794,
+          "max": 246.172
+        },
+        "tpot_itl_median_ms": {
+          "median": 32.861,
+          "min": 32.497,
+          "max": 32.866
+        },
+        "tpot_itl_p95_ms": {
+          "median": 34.736,
+          "min": 33.692,
+          "max": 35.586
+        },
+        "tpot_itl_p99_ms": {
+          "median": 36.313,
+          "min": 34.199,
+          "max": 37.074
+        },
+        "mean_tpot_ms": {
+          "median": 33.01,
+          "min": 32.595,
+          "max": 33.125
+        },
+        "decode_tok_per_s": {
+          "median": 30.29,
+          "min": 30.19,
+          "max": 30.68
+        },
+        "e2e_ms": {
+          "median": 1298.785,
+          "min": 1283.214,
+          "max": 1302.507
+        },
+        "multi_token_yields_max": 0,
+        "token_match_vs_m1_native": {
+          "compared_tokens": 33,
+          "exact_matches": 33,
+          "first_divergence_step": 33
+        },
+        "sample_text_preview": "**Technical Summary of Key Invariants:**\n\n1. **Fixed-Size Block Allocation:**  \n   The sequence history is divided into fixed-size blocks, which are pre"
+      },
+      {
+        "mode": "vllm_v0_flash_graph",
+        "seq_len": 8192,
+        "decode_steps": 32,
+        "num_repeats": 3,
+        "vram_peak_mib": 54153.3,
+        "ttft_ms": {
+          "median": 2451.018,
+          "min": 2447.592,
+          "max": 2454.238
+        },
+        "tpot_itl_median_ms": {
+          "median": 34.994,
+          "min": 34.967,
+          "max": 35.212
+        },
+        "tpot_itl_p95_ms": {
+          "median": 36.553,
+          "min": 35.596,
+          "max": 36.642
+        },
+        "tpot_itl_p99_ms": {
+          "median": 37.188,
+          "min": 35.714,
+          "max": 37.709
+        },
+        "mean_tpot_ms": {
+          "median": 35.118,
+          "min": 34.837,
+          "max": 35.26
+        },
+        "decode_tok_per_s": {
+          "median": 28.48,
+          "min": 28.36,
+          "max": 28.7
+        },
+        "e2e_ms": {
+          "median": 3575.901,
+          "min": 3565.817,
+          "max": 3578.018
+        },
+        "multi_token_yields_max": 0,
+        "token_match_vs_m1_native": {
+          "compared_tokens": 33,
+          "exact_matches": 33,
+          "first_divergence_step": 33
+        },
+        "sample_text_preview": "**Technical Summary of Key Invariants:**\n\n1. **Fixed-Size Block Allocation:**  \n   The sequence history is divided into fixed-size blocks, which are allocated"
+      },
+      {
+        "mode": "vllm_v0_flash_graph",
+        "seq_len": 16384,
+        "decode_steps": 32,
+        "num_repeats": 3,
+        "vram_peak_mib": 54153.3,
+        "ttft_ms": {
+          "median": 15044.402,
+          "min": 14973.8,
+          "max": 15185.933
+        },
+        "tpot_itl_median_ms": {
+          "median": 39.533,
+          "min": 39.355,
+          "max": 39.57
+        },
+        "tpot_itl_p95_ms": {
+          "median": 40.381,
+          "min": 40.027,
+          "max": 40.556
+        },
+        "tpot_itl_p99_ms": {
+          "median": 41.403,
+          "min": 40.418,
+          "max": 41.446
+        },
+        "mean_tpot_ms": {
+          "median": 39.498,
+          "min": 39.286,
+          "max": 39.554
+        },
+        "decode_tok_per_s": {
+          "median": 25.32,
+          "min": 25.28,
+          "max": 25.45
+        },
+        "e2e_ms": {
+          "median": 16308.35,
+          "min": 16230.95,
+          "max": 16451.668
+        },
+        "multi_token_yields_max": 0,
+        "token_match_vs_m1_native": null,
+        "sample_text_preview": "**Technical Summary of Key Invariants:**\n\n1. **Fixed-Size Block Allocation:**  \n   The sequence history is divided into fixed-size blocks, which are pre"
+      },
+      {
+        "mode": "vllm_v0_flash_graph",
+        "seq_len": 32768,
+        "decode_steps": 32,
+        "num_repeats": 3,
+        "vram_peak_mib": 54153.3,
+        "ttft_ms": {
+          "median": 92462.093,
+          "min": 91541.666,
+          "max": 93314.591
+        },
+        "tpot_itl_median_ms": {
+          "median": 50.725,
+          "min": 50.635,
+          "max": 52.501
+        },
+        "tpot_itl_p95_ms": {
+          "median": 51.893,
+          "min": 51.364,
+          "max": 54.002
+        },
+        "tpot_itl_p99_ms": {
+          "median": 53.143,
+          "min": 52.706,
+          "max": 54.633
+        },
+        "mean_tpot_ms": {
+          "median": 50.693,
+          "min": 50.583,
+          "max": 52.551
+        },
+        "decode_tok_per_s": {
+          "median": 19.73,
+          "min": 19.03,
+          "max": 19.77
+        },
+        "e2e_ms": {
+          "median": 94143.715,
+          "min": 93163.856,
+          "max": 94933.239
+        },
+        "multi_token_yields_max": 0,
+        "token_match_vs_m1_native": null,
+        "sample_text_preview": "**Technical Summary of Key Invariants:**\n\n1. **Fixed-Size Block Allocation:**  \n   The paged key-value cache organizes sequence history into **fixed"
+      }
+    ],
+    "recall_records": [
+      {
+        "mode": "vllm_v0_flash_graph",
+        "context_label": "16k",
+        "seq_len": 16384,
+        "num_samples": 5,
+        "decode_steps": 120,
+        "fact_recall": 0.8333,
+        "exact_match_rate": 0.0,
+        "bucket_recall": {
+          "front": 0.8,
+          "middle": 0.9,
+          "back": 0.8
+        },
+        "ttft_med_ms": 15008.733,
+        "tpot_itl_med_ms": 39.901,
+        "mean_tpot_med_ms": 39.821,
+        "vram_peak_mib": 54153.3
+      },
+      {
+        "mode": "vllm_v0_flash_graph",
+        "context_label": "32k",
+        "seq_len": 32768,
+        "num_samples": 5,
+        "decode_steps": 120,
+        "fact_recall": 0.8333,
+        "exact_match_rate": 0.0,
+        "bucket_recall": {
+          "front": 0.8,
+          "middle": 0.9,
+          "back": 0.8
+        },
+        "ttft_med_ms": 92434.439,
+        "tpot_itl_med_ms": 50.945,
+        "mean_tpot_med_ms": 50.931,
+        "vram_peak_mib": 54153.3
+      }
+    ]
+  },
+  "vllm_v0_flash_eager": {
+    "engine_info": {
+      "engine_gen": "v0",
+      "block_size": 64,
+      "init_seconds": 46.62,
+      "vram_idle_mib": 2.26,
+      "vram_post_init_mib": 49098.8,
+      "enforce_eager": true,
+      "enable_prefix_caching": false,
+      "enable_chunked_prefill": false,
+      "max_model_len": 33024,
+      "gpu_memory_utilization": 0.8
+    },
+    "latency_records": [
+      {
+        "mode": "vllm_v0_flash_eager",
+        "seq_len": 512,
+        "decode_steps": 32,
+        "num_repeats": 3,
+        "vram_peak_mib": 54069.54,
+        "ttft_ms": {
+          "median": 209.655,
+          "min": 208.774,
+          "max": 210.101
+        },
+        "tpot_itl_median_ms": {
+          "median": 42.528,
+          "min": 42.381,
+          "max": 42.817
+        },
+        "tpot_itl_p95_ms": {
+          "median": 43.84,
+          "min": 43.595,
+          "max": 44.073
+        },
+        "tpot_itl_p99_ms": {
+          "median": 44.677,
+          "min": 44.48,
+          "max": 44.95
+        },
+        "mean_tpot_ms": {
+          "median": 42.12,
+          "min": 42.074,
+          "max": 42.565
+        },
+        "decode_tok_per_s": {
+          "median": 23.74,
+          "min": 23.49,
+          "max": 23.77
+        },
+        "e2e_ms": {
+          "median": 1557.481,
+          "min": 1556.468,
+          "max": 1570.838
+        },
+        "multi_token_yields_max": 0,
+        "token_match_vs_m1_native": {
+          "compared_tokens": 33,
+          "exact_matches": 33,
+          "first_divergence_step": 33
+        },
+        "sample_text_preview": "**Technical Summary of Key Invariants:**\n\n1. **Fixed-Size Block Allocation:**  \n   The sequence history is divided into fixed-size blocks, which are pre"
+      },
+      {
+        "mode": "vllm_v0_flash_eager",
+        "seq_len": 8192,
+        "decode_steps": 32,
+        "num_repeats": 3,
+        "vram_peak_mib": 54069.54,
+        "ttft_ms": {
+          "median": 2398.674,
+          "min": 2394.408,
+          "max": 2419.202
+        },
+        "tpot_itl_median_ms": {
+          "median": 42.349,
+          "min": 41.281,
+          "max": 43.316
+        },
+        "tpot_itl_p95_ms": {
+          "median": 44.538,
+          "min": 43.667,
+          "max": 45.983
+        },
+        "tpot_itl_p99_ms": {
+          "median": 46.558,
+          "min": 45.521,
+          "max": 47.153
+        },
+        "mean_tpot_ms": {
+          "median": 42.215,
+          "min": 41.933,
+          "max": 43.19
+        },
+        "decode_tok_per_s": {
+          "median": 23.69,
+          "min": 23.15,
+          "max": 23.85
+        },
+        "e2e_ms": {
+          "median": 3770.068,
+          "min": 3736.255,
+          "max": 3780.739
+        },
+        "multi_token_yields_max": 0,
+        "token_match_vs_m1_native": {
+          "compared_tokens": 33,
+          "exact_matches": 33,
+          "first_divergence_step": 33
+        },
+        "sample_text_preview": "**Technical Summary of Key Invariants:**\n\n1. **Fixed-Size Block Allocation:**  \n   The sequence history is divided into fixed-size blocks, which are allocated"
+      },
+      {
+        "mode": "vllm_v0_flash_eager",
+        "seq_len": 16384,
+        "decode_steps": 32,
+        "num_repeats": 3,
+        "vram_peak_mib": 54069.54,
+        "ttft_ms": {
+          "median": 14950.471,
+          "min": 14928.605,
+          "max": 15048.1
+        },
+        "tpot_itl_median_ms": {
+          "median": 43.31,
+          "min": 43.037,
+          "max": 43.558
+        },
+        "tpot_itl_p95_ms": {
+          "median": 46.248,
+          "min": 45.574,
+          "max": 47.157
+        },
+        "tpot_itl_p99_ms": {
+          "median": 47.24,
+          "min": 47.1,
+          "max": 49.545
+        },
+        "mean_tpot_ms": {
+          "median": 43.134,
+          "min": 43.125,
+          "max": 43.287
+        },
+        "decode_tok_per_s": {
+          "median": 23.18,
+          "min": 23.1,
+          "max": 23.19
+        },
+        "e2e_ms": {
+          "median": 16335.639,
+          "min": 16308.9,
+          "max": 16428.115
+        },
+        "multi_token_yields_max": 0,
+        "token_match_vs_m1_native": null,
+        "sample_text_preview": "**Technical Summary of Key Invariants:**\n\n1. **Fixed-Size Block Allocation:**  \n   The sequence history is divided into fixed-size blocks, which are pre"
+      },
+      {
+        "mode": "vllm_v0_flash_eager",
+        "seq_len": 32768,
+        "decode_steps": 32,
+        "num_repeats": 3,
+        "vram_peak_mib": 54069.54,
+        "ttft_ms": {
+          "median": 91823.076,
+          "min": 91820.512,
+          "max": 92777.533
+        },
+        "tpot_itl_median_ms": {
+          "median": 55.596,
+          "min": 55.263,
+          "max": 55.995
+        },
+        "tpot_itl_p95_ms": {
+          "median": 58.546,
+          "min": 56.973,
+          "max": 59.496
+        },
+        "tpot_itl_p99_ms": {
+          "median": 62.492,
+          "min": 59.767,
+          "max": 63.424
+        },
+        "mean_tpot_ms": {
+          "median": 55.931,
+          "min": 55.289,
+          "max": 56.296
+        },
+        "decode_tok_per_s": {
+          "median": 17.88,
+          "min": 17.76,
+          "max": 18.09
+        },
+        "e2e_ms": {
+          "median": 93610.314,
+          "min": 93592.33,
+          "max": 94578.99
+        },
+        "multi_token_yields_max": 0,
+        "token_match_vs_m1_native": null,
+        "sample_text_preview": "**Technical Summary of Key Invariants:**\n\n1. **Fixed-Size Block Allocation:**  \n   The paged key-value cache organizes sequence history into **fixed"
+      }
+    ],
+    "recall_records": []
+  },
+  "vllm_v0_prefix_cache": {
+    "engine_info": {
+      "engine_gen": "v0",
+      "block_size": 64,
+      "init_seconds": 65.41,
+      "vram_idle_mib": 2.26,
+      "vram_post_init_mib": 50173.0,
+      "enforce_eager": false,
+      "enable_prefix_caching": true,
+      "enable_chunked_prefill": false,
+      "max_model_len": 24576,
+      "gpu_memory_utilization": 0.8,
+      "reset_prefix_cache_supported": true
+    },
+    "vram_peak_mib": 53896.36,
+    "session_total_ms": {
+      "median": 46546.96,
+      "min": 46529.12,
+      "max": 47017.61
+    },
+    "req0_cold_ttft_ms": {
+      "median": 26380.504,
+      "min": 26378.028,
+      "max": 26627.903
+    },
+    "req1_5_cached_ttft_ms": {
+      "median": 833.748,
+      "min": 831.611,
+      "max": 834.156
+    },
+    "mean_fact_recall": 1.0,
+    "per_request": [
+      {
+        "req_idx": 0,
+        "target_subsystem": "DELTA",
+        "fact_recall": 1.0,
+        "ttft_ms": {
+          "median": 26380.504,
+          "min": 26378.028,
+          "max": 26627.903
+        },
+        "itl_median_ms": {
+          "median": 41.923,
+          "min": 41.581,
+          "max": 42.16
+        },
+        "mean_tpot_ms": {
+          "median": 42.053,
+          "min": 41.56,
+          "max": 42.14
+        },
+        "e2e_ms": {
+          "median": 29069.442,
+          "min": 29040.357,
+          "max": 29324.894
+        }
+      },
+      {
+        "req_idx": 1,
+        "target_subsystem": "CHARLIE",
+        "fact_recall": 1.0,
+        "ttft_ms": {
+          "median": 834.465,
+          "min": 830.043,
+          "max": 927.226
+        },
+        "itl_median_ms": {
+          "median": 41.783,
+          "min": 41.249,
+          "max": 41.899
+        },
+        "mean_tpot_ms": {
+          "median": 41.684,
+          "min": 41.327,
+          "max": 41.806
+        },
+        "e2e_ms": {
+          "median": 3502.213,
+          "min": 3475.003,
+          "max": 3602.797
+        }
+      },
+      {
+        "req_idx": 2,
+        "target_subsystem": "ALPHA",
+        "fact_recall": 1.0,
+        "ttft_ms": {
+          "median": 835.629,
+          "min": 831.611,
+          "max": 885.39
+        },
+        "itl_median_ms": {
+          "median": 41.555,
+          "min": 41.392,
+          "max": 41.987
+        },
+        "mean_tpot_ms": {
+          "median": 41.589,
+          "min": 41.426,
+          "max": 42.07
+        },
+        "e2e_ms": {
+          "median": 3493.277,
+          "min": 3486.893,
+          "max": 3577.897
+        }
+      },
+      {
+        "req_idx": 3,
+        "target_subsystem": "FOXTROT",
+        "fact_recall": 1.0,
+        "ttft_ms": {
+          "median": 830.767,
+          "min": 828.129,
+          "max": 832.674
+        },
+        "itl_median_ms": {
+          "median": 41.404,
+          "min": 41.219,
+          "max": 41.662
+        },
+        "mean_tpot_ms": {
+          "median": 41.458,
+          "min": 41.305,
+          "max": 41.582
+        },
+        "e2e_ms": {
+          "median": 3485.958,
+          "min": 3471.656,
+          "max": 3492.03
+        }
+      },
+      {
+        "req_idx": 4,
+        "target_subsystem": "BRAVO",
+        "fact_recall": 1.0,
+        "ttft_ms": {
+          "median": 834.156,
+          "min": 833.748,
+          "max": 834.945
+        },
+        "itl_median_ms": {
+          "median": 41.493,
+          "min": 40.955,
+          "max": 41.81
+        },
+        "mean_tpot_ms": {
+          "median": 41.514,
+          "min": 41.004,
+          "max": 41.796
+        },
+        "e2e_ms": {
+          "median": 3490.647,
+          "min": 3459.188,
+          "max": 3509.098
+        }
+      },
+      {
+        "req_idx": 5,
+        "target_subsystem": "ECHO",
+        "fact_recall": 1.0,
+        "ttft_ms": {
+          "median": 830.629,
+          "min": 828.648,
+          "max": 836.995
+        },
+        "itl_median_ms": {
+          "median": 41.798,
+          "min": 41.683,
+          "max": 41.896
+        },
+        "mean_tpot_ms": {
+          "median": 41.82,
+          "min": 41.764,
+          "max": 41.823
+        },
+        "e2e_ms": {
+          "median": 3505.296,
+          "min": 3503.525,
+          "max": 3513.464
+        }
+      }
+    ]
+  }
+}

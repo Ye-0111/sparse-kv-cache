@@ -198,10 +198,14 @@ async def run_one_vllm_request(
 
 async def _reset_prefix_cache_if_supported(engine: Any) -> bool:
     if hasattr(engine, "reset_prefix_cache"):
-        res = engine.reset_prefix_cache()
-        if inspect.isawaitable(res):
-            await res
-        return True
+        try:
+            res = engine.reset_prefix_cache()
+            if inspect.isawaitable(res):
+                await res
+            return True
+        except Exception as exc:
+            print(f"[vLLM] reset_prefix_cache unavailable/failed ({exc}); falling back to token salt.", flush=True)
+            return False
     return False
 
 
@@ -224,32 +228,45 @@ def _build_engine(
     enable_prefix_caching: bool,
     max_model_len: int,
     gpu_memory_utilization: float,
+    engine_gen: str = "v1",
+    block_size: Optional[int] = None,
 ) -> tuple[Any, Dict[str, Any]]:
     from vllm import AsyncEngineArgs, AsyncLLMEngine
 
+    is_v0 = engine_gen == "v0"
+    eff_block_size = int(block_size) if block_size is not None else (64 if is_v0 else 16)
     vram_idle = read_drm_vram_used_mib()
     t_init0 = time.perf_counter()
-    eargs = AsyncEngineArgs(
-        model=model_path,
-        tokenizer=model_path,
-        dtype="bfloat16",
-        max_model_len=int(max_model_len),
-        gpu_memory_utilization=float(gpu_memory_utilization),
-        block_size=16,
-        enforce_eager=bool(enforce_eager),
-        enable_prefix_caching=bool(enable_prefix_caching),
-        enable_chunked_prefill=True,
-        seed=42,
-    )
+    eargs_kwargs: Dict[str, Any] = {
+        "model": model_path,
+        "tokenizer": model_path,
+        "dtype": "bfloat16",
+        "max_model_len": int(max_model_len),
+        "gpu_memory_utilization": float(gpu_memory_utilization),
+        "block_size": eff_block_size,
+        "enforce_eager": bool(enforce_eager),
+        "enable_prefix_caching": bool(enable_prefix_caching),
+        "seed": 42,
+    }
+    if is_v0:
+        eargs_kwargs["enable_chunked_prefill"] = False
+        eargs_kwargs["max_num_batched_tokens"] = int(max_model_len)
+    else:
+        eargs_kwargs["enable_chunked_prefill"] = True
+
+    eargs = AsyncEngineArgs(**eargs_kwargs)
     engine = AsyncLLMEngine.from_engine_args(eargs)
     init_s = time.perf_counter() - t_init0
     vram_post_init = read_drm_vram_used_mib()
     info = {
+        "engine_gen": engine_gen,
+        "block_size": eff_block_size,
         "init_seconds": round(init_s, 2),
         "vram_idle_mib": vram_idle,
         "vram_post_init_mib": vram_post_init,
         "enforce_eager": enforce_eager,
         "enable_prefix_caching": enable_prefix_caching,
+        "enable_chunked_prefill": eargs_kwargs["enable_chunked_prefill"],
         "max_model_len": max_model_len,
         "gpu_memory_utilization": gpu_memory_utilization,
     }
@@ -261,6 +278,7 @@ async def run_mode_latency_and_recall(
     model_path: str,
     enforce_eager: bool,
     include_recall: bool,
+    engine_gen: str = "v1",
     seq_lengths: Sequence[int] = (512, 8192, 16384, 32768),
     num_repeats: int = 3,
     decode_steps: int = 32,
@@ -273,7 +291,8 @@ async def run_mode_latency_and_recall(
         enforce_eager=enforce_eager,
         enable_prefix_caching=False,
         max_model_len=33024,
-        gpu_memory_utilization=0.85,
+        gpu_memory_utilization=0.80 if engine_gen == "v0" else 0.85,
+        engine_gen=engine_gen,
     )
 
     # Untimed warmup across short and 32K prompt lengths to trigger Triton JIT / kernel selection
@@ -409,14 +428,19 @@ async def run_mode_latency_and_recall(
     }
 
 
-async def run_mode_prefix_cache(model_path: str, num_repeats: int = 3) -> Dict[str, Any]:
+async def run_mode_prefix_cache(
+    model_path: str,
+    num_repeats: int = 3,
+    engine_gen: str = "v1",
+) -> Dict[str, Any]:
     tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
     engine, init_info = _build_engine(
         model_path=model_path,
         enforce_eager=False,
         enable_prefix_caching=True,
         max_model_len=24576,
-        gpu_memory_utilization=0.85,
+        gpu_memory_utilization=0.80 if engine_gen == "v0" else 0.85,
+        engine_gen=engine_gen,
     )
 
     # Warmup short request then reset prefix cache cleanly
@@ -532,8 +556,16 @@ def write_csv(payload: Dict[str, Any], csv_path: Path) -> None:
         "notes",
     ]
     rows: List[Dict[str, Any]] = []
-    for mode_key in ("vllm_graph", "vllm_eager"):
+    for mode_key in (
+        "vllm_v1_triton_graph",
+        "vllm_v0_flash_graph",
+        "vllm_v0_flash_eager",
+        "vllm_graph",
+        "vllm_eager",
+    ):
         block = payload.get(mode_key, {})
+        if not isinstance(block, dict) or block.get("status") == "error":
+            continue
         for r in block.get("latency_records", []):
             match = r.get("token_match_vs_m1_native")
             note = f"match={match['exact_matches']}/{match['compared_tokens']}" if match else ""
@@ -572,25 +604,26 @@ def write_csv(payload: Dict[str, Any], csv_path: Path) -> None:
                     "notes": f"F={r['bucket_recall']['front']},M={r['bucket_recall']['middle']},B={r['bucket_recall']['back']}",
                 }
             )
-    if "vllm_prefix_cache" in payload:
-        pc = payload["vllm_prefix_cache"]
-        rows.append(
-            {
-                "mode": "vllm_prefix_cache",
-                "bench_type": "exp3_prefix_16k_6req",
-                "context": "16k+2k",
-                "seq_len": 18432,
-                "ttft_med_ms": pc["req1_5_cached_ttft_ms"]["median"],
-                "tpot_itl_med_ms": pc["per_request"][1]["itl_median_ms"]["median"],
-                "tpot_itl_p95_ms": "",
-                "mean_tpot_med_ms": pc["per_request"][1]["mean_tpot_ms"]["median"],
-                "decode_tok_per_s": "",
-                "e2e_med_ms": pc["session_total_ms"]["median"],
-                "vram_peak_mib": pc["vram_peak_mib"],
-                "fact_recall": pc["mean_fact_recall"],
-                "notes": f"req0_cold_ttft={pc['req0_cold_ttft_ms']['median']}ms",
-            }
-        )
+    for pc_key in ("vllm_v0_prefix_cache", "vllm_prefix_cache"):
+        pc = payload.get(pc_key)
+        if isinstance(pc, dict) and pc.get("status") != "error" and "per_request" in pc:
+            rows.append(
+                {
+                    "mode": pc_key,
+                    "bench_type": "exp3_prefix_16k_6req",
+                    "context": "16k+2k",
+                    "seq_len": 18432,
+                    "ttft_med_ms": pc["req1_5_cached_ttft_ms"]["median"],
+                    "tpot_itl_med_ms": pc["per_request"][1]["itl_median_ms"]["median"],
+                    "tpot_itl_p95_ms": "",
+                    "mean_tpot_med_ms": pc["per_request"][1]["mean_tpot_ms"]["median"],
+                    "decode_tok_per_s": "",
+                    "e2e_med_ms": pc["session_total_ms"]["median"],
+                    "vram_peak_mib": pc["vram_peak_mib"],
+                    "fact_recall": pc["mean_fact_recall"],
+                    "notes": f"req0_cold_ttft={pc['req0_cold_ttft_ms']['median']}ms",
+                }
+            )
 
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     with csv_path.open("w", newline="", encoding="utf-8") as fh:
@@ -601,14 +634,27 @@ def write_csv(payload: Dict[str, Any], csv_path: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Benchmark vLLM 0.9.2 on Hygon K100_AI vs baselines.")
-    parser.add_argument("--mode", choices=("graph", "eager", "prefix_cache", "all"), default="all")
+    parser.add_argument(
+        "--mode",
+        choices=(
+            "graph",
+            "eager",
+            "prefix_cache",
+            "all",
+            "v0_graph",
+            "v0_eager",
+            "v0_prefix_cache",
+            "resume_from_v1_graph",
+        ),
+        default="all",
+    )
     parser.add_argument("--model", default="/models/Qwen3-8B")
     parser.add_argument("--part-out", default="")
     parser.add_argument("--json-out", default="/workspace/results/vllm_comparison.json")
     parser.add_argument("--csv-out", default="/workspace/results/vllm_comparison.csv")
     args = parser.parse_args()
 
-    if args.mode == "all":
+    if args.mode in ("all", "resume_from_v1_graph"):
         tmp_dir = Path("/workspace/logs/vllm_parts")
         tmp_dir.mkdir(parents=True, exist_ok=True)
         merged: Dict[str, Any] = {
@@ -618,12 +664,33 @@ def main() -> int:
             "seed": 42,
             "vllm_version": __import__("vllm").__version__,
         }
-        for sub_mode, key in [
-            ("graph", "vllm_graph"),
-            ("eager", "vllm_eager"),
-            ("prefix_cache", "vllm_prefix_cache"),
-        ]:
+
+        if args.mode == "resume_from_v1_graph":
+            v1_graph_file = tmp_dir / "graph.json"
+            if v1_graph_file.exists():
+                merged["vllm_v1_triton_graph"] = json.loads(v1_graph_file.read_text(encoding="utf-8"))
+                print(f"[vLLM Bench] Reusing existing {v1_graph_file} as vllm_v1_triton_graph.", flush=True)
+            bs16_bug_file = tmp_dir / "v0_bs16_bug_graph.json"
+            if bs16_bug_file.exists():
+                merged["vllm_v0_bs16_bug_note"] = json.loads(bs16_bug_file.read_text(encoding="utf-8"))
+            schedule_modes = [
+                ("v0_graph", "vllm_v0_flash_graph", {"VLLM_USE_V1": "0"}),
+                ("v0_eager", "vllm_v0_flash_eager", {"VLLM_USE_V1": "0"}),
+                ("v0_prefix_cache", "vllm_v0_prefix_cache", {"VLLM_USE_V1": "0"}),
+            ]
+        else:
+            schedule_modes = [
+                ("graph", "vllm_graph", {}),
+                ("eager", "vllm_eager", {}),
+                ("prefix_cache", "vllm_prefix_cache", {}),
+            ]
+
+        for sub_mode, key, extra_env in schedule_modes:
             part_file = tmp_dir / f"{sub_mode}.json"
+            if args.mode == "resume_from_v1_graph" and part_file.exists():
+                print(f"[vLLM Bench] Reusing completed {part_file} for {key}.", flush=True)
+                merged[key] = json.loads(part_file.read_text(encoding="utf-8"))
+                continue
             cmd = [
                 sys.executable,
                 "-u",
@@ -635,8 +702,12 @@ def main() -> int:
                 "--part-out",
                 str(part_file),
             ]
-            print(f"[vLLM Bench] Launching isolated subprocess for mode={sub_mode}...", flush=True)
-            subprocess.run(cmd, check=True)
+            env = {**os.environ, **extra_env}
+            print(f"[vLLM Bench] Launching isolated subprocess for mode={sub_mode} (env={extra_env})...", flush=True)
+            proc = subprocess.run(cmd, env=env, check=False)
+            if proc.returncode != 0:
+                merged[key] = {"status": "error", "returncode": int(proc.returncode)}
+                raise RuntimeError(f"Subprocess mode={sub_mode} exited with code {proc.returncode}")
             merged[key] = json.loads(part_file.read_text(encoding="utf-8"))
 
         j_out = Path(args.json_out)
@@ -649,14 +720,24 @@ def main() -> int:
 
     if args.mode == "graph":
         res = asyncio.run(
-            run_mode_latency_and_recall("vllm_graph", args.model, enforce_eager=False, include_recall=True)
+            run_mode_latency_and_recall("vllm_graph", args.model, enforce_eager=False, include_recall=True, engine_gen="v1")
         )
     elif args.mode == "eager":
         res = asyncio.run(
-            run_mode_latency_and_recall("vllm_eager", args.model, enforce_eager=True, include_recall=False)
+            run_mode_latency_and_recall("vllm_eager", args.model, enforce_eager=True, include_recall=False, engine_gen="v1")
+        )
+    elif args.mode == "prefix_cache":
+        res = asyncio.run(run_mode_prefix_cache(args.model, num_repeats=3, engine_gen="v1"))
+    elif args.mode == "v0_graph":
+        res = asyncio.run(
+            run_mode_latency_and_recall("vllm_v0_flash_graph", args.model, enforce_eager=False, include_recall=True, engine_gen="v0")
+        )
+    elif args.mode == "v0_eager":
+        res = asyncio.run(
+            run_mode_latency_and_recall("vllm_v0_flash_eager", args.model, enforce_eager=True, include_recall=False, engine_gen="v0")
         )
     else:
-        res = asyncio.run(run_mode_prefix_cache(args.model, num_repeats=3))
+        res = asyncio.run(run_mode_prefix_cache(args.model, num_repeats=3, engine_gen="v0"))
 
     if args.part_out:
         p = Path(args.part_out)

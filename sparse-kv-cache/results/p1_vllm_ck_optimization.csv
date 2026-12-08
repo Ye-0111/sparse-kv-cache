@@ -1,0 +1,12 @@
+mode,bench_type,context,seq_len,ttft_med_ms,tpot_itl_med_ms,tpot_itl_p95_ms,mean_tpot_med_ms,decode_tok_per_s,e2e_med_ms,vram_peak_mib,fact_recall,notes
+vllm_v1_hygon_ck_chunked,latency_32steps,512,512,211.357,32.624,33.961,32.658,30.62,1256.426,58437.82,,match=33/33
+vllm_v1_hygon_ck_chunked,latency_32steps,8k,8192,2023.865,36.358,37.618,36.611,27.31,3188.867,58437.82,,match=33/33
+vllm_v1_hygon_ck_chunked,latency_32steps,16k,16384,4714.758,41.755,42.943,41.692,23.99,6051.144,58437.82,,
+vllm_v1_hygon_ck_chunked,latency_32steps,32k,32768,12103.078,52.534,54.468,52.831,18.93,13788.195,58437.82,,
+vllm_v1_hygon_ck_fullprefill,latency_32steps,512,512,209.376,33.051,34.827,33.243,30.08,1271.283,58543.83,,match=33/33
+vllm_v1_hygon_ck_fullprefill,latency_32steps,8k,8192,1762.505,36.407,38.13,36.646,27.29,2931.479,58543.83,,match=33/33
+vllm_v1_hygon_ck_fullprefill,latency_32steps,16k,16384,3813.294,40.866,43.034,41.165,24.29,5130.561,58543.83,,
+vllm_v1_hygon_ck_fullprefill,latency_32steps,32k,32768,9357.727,52.172,54.891,52.578,19.02,11040.225,58543.83,,
+vllm_v1_hygon_ck_fullprefill,exp2_recall_120steps,16k,16384,3749.304,40.274,,40.738,,,58543.83,0.8333,"F=0.8,M=0.9,B=0.8"
+vllm_v1_hygon_ck_fullprefill,exp2_recall_120steps,32k,32768,9268.457,52.677,,52.86,,,58543.83,0.8333,"F=0.8,M=0.9,B=0.8"
+vllm_v1_hygon_ck_prefix_cache,exp3_prefix_16k_6req,16k+2k,18432,755.711,42.156,,42.694,,24913.18,56079.82,1.0,req0_cold_ttft=4812.002ms

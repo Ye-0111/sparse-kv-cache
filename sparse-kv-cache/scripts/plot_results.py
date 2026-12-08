@@ -1303,11 +1303,386 @@ def plot_m4(
     return generated
 
 
+def plot_vllm(
+    vllm_path: Path = Path("/workspace/results/vllm_comparison.json"),
+    m1_path: Path = Path("/workspace/results/m1_alignment.json"),
+    exp1_path: Path = Path("/workspace/results/exp1_quota_sweep.json"),
+    exp2_path: Path = Path("/workspace/results/exp2_recall_eval.json"),
+    out_path: Path = Path("/workspace/results/figures/vllm_vs_proto_comparison.png"),
+) -> Path:
+    """Plot apples-to-apples K100_AI comparison: vLLM (V0/V1) vs Native HF vs Tiered Sparse KV."""
+    dv = json.loads(vllm_path.read_text(encoding="utf-8"))
+    dm1 = json.loads(m1_path.read_text(encoding="utf-8"))
+    d1 = json.loads(exp1_path.read_text(encoding="utf-8"))
+    d2 = json.loads(exp2_path.read_text(encoding="utf-8"))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    fig, (ax_t, ax_p, ax_c) = plt.subplots(1, 3, figsize=(18.2, 5.6), constrained_layout=True)
+
+    # Helpers to align [512, 8192, 16384, 32768]
+    ctx_lens = [512, 8192, 16384, 32768]
+    ctx_labels = ["512", "8K", "16K", "32K"]
+    x = np.arange(len(ctx_lens))
+
+    def _vllm_map(mode_key: str) -> Dict[int, Dict[str, Any]]:
+        blk = dv.get(mode_key, {})
+        return {int(r["seq_len"]): r for r in blk.get("latency_records", [])}
+
+    v1_map = _vllm_map("vllm_v1_triton_graph")
+    v0g_map = _vllm_map("vllm_v0_flash_graph")
+    v0e_map = _vllm_map("vllm_v0_flash_eager")
+
+    native_tpot = [
+        dm1["cases"]["short_512"]["native_perf"]["tpot"]["median_ms"],
+        _exp1_lookup(d1["records"], "8k", "native", "native_hf")["tpot_ms"]["median"]["median"],
+        _exp1_lookup(d1["records"], "16k", "native", "native_hf")["tpot_ms"]["median"]["median"],
+        _exp1_lookup(d1["records"], "32k", "native", "native_hf")["tpot_ms"]["median"]["median"],
+    ]
+    native_pref_ms = [
+        dm1["cases"]["short_512"]["native_perf"]["prefill_ms"],
+        _exp1_lookup(d1["records"], "8k", "native", "native_hf")["latency_ms"]["prefill_ms"]["median"],
+        _exp1_lookup(d1["records"], "16k", "native", "native_hf")["latency_ms"]["prefill_ms"]["median"],
+        _exp1_lookup(d1["records"], "32k", "native", "native_hf")["latency_ms"]["prefill_ms"]["median"],
+    ]
+    dyn25_x = np.array([1, 2, 3])
+    dyn25_tpot = [
+        _exp1_lookup(d1["records"], "8k", "25pct", "dynamic_layer0_k50")["tpot_ms"]["median"]["median"],
+        _exp1_lookup(d1["records"], "16k", "25pct", "dynamic_layer0_k50")["tpot_ms"]["median"]["median"],
+        _exp1_lookup(d1["records"], "32k", "25pct", "dynamic_layer0_k50")["tpot_ms"]["median"]["median"],
+    ]
+    hyb_lookup = {(r["context_label"], r["config_name"]): r for r in d2["records"]}
+    hyb_x = np.array([2, 3])
+    hyb_tpot = [
+        hyb_lookup[("16k", "hybrid_first2_k12.5")]["tpot_med_ms"],
+        hyb_lookup[("32k", "hybrid_first2_k12.5")]["tpot_med_ms"],
+    ]
+
+    # Panel (a): Decode TPOT across Context Lengths
+    ax_t.plot(x, native_tpot, "-^", color="#7f7f7f", linewidth=2.0, markersize=7, label="Native HF (repeat_kv SDPA)")
+    ax_t.plot(dyn25_x, dyn25_tpot, "-o", color="#2ca02c", linewidth=2.0, markersize=7, label="Our Dynamic L0 (25% HBM, k50)")
+    ax_t.plot(hyb_x, hyb_tpot, "-D", color="#ff7f0e", linewidth=2.0, markersize=6.5, label="Our Hybrid-2 (12.5% sparse)")
+    ax_t.plot(x, [v0e_map[s]["tpot_itl_median_ms"]["median"] for s in ctx_lens], "--s", color="#9467bd", linewidth=1.8, markersize=6, label="vLLM V0 (FlashAttn Eager, bs=64)")
+    ax_t.plot(x, [v1_map[s]["tpot_itl_median_ms"]["median"] for s in ctx_lens], ":v", color="#1f77b4", linewidth=2.0, markersize=6.5, label="vLLM V1 (Triton Graph, bs=16)")
+    v0g_tpot = [v0g_map[s]["tpot_itl_median_ms"]["median"] for s in ctx_lens]
+    ax_t.plot(x, v0g_tpot, "-*", color="#d62728", linewidth=2.2, markersize=9.5, label="vLLM V0 (FlashAttn Graph, bs=64)")
+
+    ax_t.annotate(f"{native_tpot[-1]:.1f}", xy=(3, native_tpot[-1]), xytext=(-6, 6), textcoords="offset points", ha="right", fontsize=8, fontweight="bold", color="#555555")
+    ax_t.annotate(f"{hyb_tpot[-1]:.1f}", xy=(3, hyb_tpot[-1]), xytext=(-8, 5), textcoords="offset points", ha="right", fontsize=8, fontweight="bold", color="#cc5800")
+    ax_t.annotate(f"{dyn25_tpot[-1]:.1f}", xy=(3, dyn25_tpot[-1]), xytext=(-8, 6), textcoords="offset points", ha="right", fontsize=8, fontweight="bold", color="#1b6b1b")
+    ax_t.annotate(f"{v0g_tpot[-1]:.1f} (4.9x vs HF)", xy=(3, v0g_tpot[-1]), xytext=(-6, -15), textcoords="offset points", ha="right", fontsize=8, fontweight="bold", color="#b0191a")
+    ax_t.annotate(f"{v0g_tpot[0]:.1f}", xy=(0, v0g_tpot[0]), xytext=(6, -13), textcoords="offset points", ha="left", fontsize=8, fontweight="bold", color="#b0191a")
+
+    ax_t.set_xticks(x)
+    ax_t.set_xticklabels(ctx_labels)
+    ax_t.set_xlim(-0.25, 3.25)
+    ax_t.set_ylim(0, 285)
+    ax_t.set_ylabel("Median Decode TPOT / ITL (ms)")
+    ax_t.set_title("(a) Decode Latency: Engine (Graph/GQA) vs Sparsity")
+    ax_t.legend(loc="upper left", fontsize=7.6)
+
+    # Panel (b): Cold Prefill TTFT (s, log) + 16K Prefix Cache Drop
+    ttft_hf_s = [v / 1000.0 for v in native_pref_ms]
+    ttft_v0_s = [v0g_map[s]["ttft_ms"]["median"] / 1000.0 for s in ctx_lens]
+    ttft_v1_s = [v1_map[s]["ttft_ms"]["median"] / 1000.0 for s in ctx_lens]
+
+    w_b = 0.25
+    b_hf = ax_p.bar(x - w_b, ttft_hf_s, w_b, color="#59a14f", label="Native HF (CK FlashAttn, repeat_kv)")
+    b_v0 = ax_p.bar(x, ttft_v0_s, w_b, color="#f28e2b", label="vLLM V0 (ROCmFlashAttn, bs=64)")
+    b_v1 = ax_p.bar(x + w_b, ttft_v1_s, w_b, color="#4e79a7", label="vLLM V1 Default (Triton, bs=16)")
+
+    for bar, val in zip(b_hf, ttft_hf_s):
+        ax_p.text(bar.get_x() + bar.get_width() / 2.0, val * 1.13, f"{val:.1f}s" if val >= 1 else f"{val:.2f}s", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#2d6e2d")
+    for bar, val in zip(b_v0, ttft_v0_s):
+        ax_p.text(bar.get_x() + bar.get_width() / 2.0, val * 1.13, f"{val:.1f}s" if val >= 1 else f"{val:.2f}s", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#a35200")
+    for bar, val in zip(b_v1, ttft_v1_s):
+        ax_p.text(bar.get_x() + bar.get_width() / 2.0, val * 1.13, f"{val:.1f}s" if val >= 1 else f"{val:.2f}s", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#244b7a")
+
+    pc = dv["vllm_v0_prefix_cache"]
+    ax_p.text(
+        0.02,
+        0.74,
+        f"16K+2K Prefix Cache (vLLM V0):\n"
+        f"Req0 Cold: {pc['req0_cold_ttft_ms']['median']/1000:.2f}s -> Cached: {pc['req1_5_cached_ttft_ms']['median']/1000:.2f}s (31.6x!)\n"
+        f"Mean Recall: {pc['mean_fact_recall']*100:.0f}%",
+        transform=ax_p.transAxes,
+        ha="left",
+        va="top",
+        fontsize=7.5,
+        bbox={"boxstyle": "round,pad=0.35", "facecolor": "#eef6ff", "edgecolor": "#4e79a7"},
+    )
+    ax_p.set_yscale("log")
+    ax_p.set_xticks(x)
+    ax_p.set_xticklabels(ctx_labels)
+    ax_p.set_ylim(0.12, 1100)
+    ax_p.set_ylabel("Cold Prefill TTFT (seconds, log scale)")
+    ax_p.set_title("(b) Cold Prefill TTFT: Triton vs FlashAttn Backends")
+    ax_p.legend(loc="upper left", fontsize=7.6)
+
+    # Panel (c): Orthogonal Value — 32K Recall & 64 GiB Single-Card 32K Concurrency Ceiling
+    # vLLM reserves ~37.51 GiB KV pool (at gpu_memory_utilization=0.85, holding 8.27x 33024-tok reqs = 8.33x 32K reqs).
+    # Tiered KV capacity per 32K req in HBM:
+    #   vLLM Full BF16: 4.50 GiB (2048 blks -> 8.27x in 37.51 GiB pool)
+    #   Hybrid-2 (12.5%): 512 sparse blks (1.125 GiB) + 2 dense layers (2/36 * 4.50 GiB = 0.25 GiB) = 1.375 GiB -> ~27x in HBM!
+    #   Dynamic L0 (25%): 512 blks (1.125 GiB) -> ~33x in HBM!
+    #   Dynamic L0 (12.5%): 256 blks (0.5625 GiB) -> ~66x in HBM!
+    kv_pool_gib = 37.51
+    cats = [
+        "vLLM Full\n(BF16 KV)",
+        "Our Hybrid-2\n(12.5% Sparse)",
+        "Our Dyn-L0\n(25% HBM)",
+        "Our Dyn-L0\n(12.5% HBM)",
+    ]
+    xc = np.arange(len(cats))
+    hbm_per_req_gib = [4.50, 1.375, 1.125, 0.5625]
+    max_conc = [kv_pool_gib / g for g in hbm_per_req_gib]
+    rec32 = [
+        next(r["fact_recall"] * 100.0 for r in dv["vllm_v0_flash_graph"]["recall_records"] if r["context_label"] == "32k"),
+        hyb_lookup[("32k", "hybrid_first2_k12.5")]["fact_recall"] * 100.0,
+        hyb_lookup[("32k", "dyn_l0_k25_hbm25")]["fact_recall"] * 100.0,
+        hyb_lookup[("32k", "dyn_l0_k12.5_hbm12.5")]["fact_recall"] * 100.0,
+    ]
+
+    b_conc = ax_c.bar(xc - 0.19, max_conc, 0.36, color="#4e79a7", label="Theoretical 32K HBM Capacity (Reqs in 37.5G)")
+    for bar, val in zip(b_conc, max_conc):
+        ax_c.text(bar.get_x() + bar.get_width() / 2.0, val + 1.2, f"{val:.1f}x", ha="center", va="bottom", fontsize=8, fontweight="bold", color="#244b7a")
+
+    ax_c_r = ax_c.twinx()
+    b_rec = ax_c_r.bar(xc + 0.19, rec32, 0.36, color="#2ca02c", label="32K 6-Fact Recall (%)")
+    for bar, val in zip(b_rec, rec32):
+        ax_c_r.text(bar.get_x() + bar.get_width() / 2.0, val + 2.0, f"{val:.1f}%", ha="center", va="bottom", fontsize=8, fontweight="bold", color="#1b6b1b")
+    ax_c_r.grid(False)
+
+    ax_c.set_xticks(xc)
+    ax_c.set_xticklabels(cats, fontsize=8.0)
+    ax_c.set_ylim(0, 78)
+    ax_c_r.set_ylim(0, 106)
+    ax_c.set_ylabel("Max Concurrent 32K Contexts in HBM KV Pool (Reqs)")
+    ax_c_r.set_ylabel("32K 6-Fact Long Recall (%)")
+    ax_c.set_title("(c) Orthogonal Value: Concurrency Ceiling vs Recall")
+    hc1, lc1 = ax_c.get_legend_handles_labels()
+    hc2, lc2 = ax_c_r.get_legend_handles_labels()
+    ax_c.legend(hc1 + hc2, lc1 + lc2, loc="upper left", fontsize=7.4)
+
+    fig.suptitle(
+        "Same-Machine Hygon K100_AI Comparison: vLLM 0.9.2 (V0 FlashAttn & V1 Triton) vs Native HF vs Tiered Sparse KV",
+        fontsize=13.2,
+        fontweight="bold",
+    )
+    fig.savefig(out_path, dpi=200)
+    plt.close(fig)
+    return out_path
+
+
+def plot_p1_ck(
+    p1_path: Path = Path("/workspace/results/p1_vllm_ck_optimization.json"),
+    vllm_path: Path = Path("/workspace/results/vllm_comparison.json"),
+    m1_path: Path = Path("/workspace/results/m1_alignment.json"),
+    exp1_path: Path = Path("/workspace/results/exp1_quota_sweep.json"),
+    out_path: Path = Path("/workspace/results/figures/p1_vllm_ck_prefill_speedup.png"),
+) -> Path:
+    """Plot Stage P1 Hygon CK-Prefill + Direct PagedAttention Decode vs vLLM/Native HF baselines."""
+    dp1 = json.loads(p1_path.read_text(encoding="utf-8"))
+    dv = json.loads(vllm_path.read_text(encoding="utf-8"))
+    dm1 = json.loads(m1_path.read_text(encoding="utf-8"))
+    d1 = json.loads(exp1_path.read_text(encoding="utf-8"))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    fig, (ax_p, ax_d, ax_q) = plt.subplots(1, 3, figsize=(18.4, 5.8), constrained_layout=True)
+
+    ctx_lens = [512, 8192, 16384, 32768]
+    ctx_labels = ["512", "8K", "16K", "32K"]
+    x = np.arange(len(ctx_lens))
+
+    def _rec_map(container: Dict[str, Any], key: str) -> Dict[int, Dict[str, Any]]:
+        return {int(r["seq_len"]): r for r in container.get(key, {}).get("latency_records", [])}
+
+    v1_map = _rec_map(dv, "vllm_v1_triton_graph")
+    v0g_map = _rec_map(dv, "vllm_v0_flash_graph")
+    p1_chk_map = _rec_map(dp1, "vllm_v1_hygon_ck_chunked")
+    p1_full_map = _rec_map(dp1, "vllm_v1_hygon_ck_fullprefill")
+
+    native_pref_s = [
+        dm1["cases"]["short_512"]["native_perf"]["prefill_ms"] / 1000.0,
+        _exp1_lookup(d1["records"], "8k", "native", "native_hf")["latency_ms"]["prefill_ms"]["median"] / 1000.0,
+        _exp1_lookup(d1["records"], "16k", "native", "native_hf")["latency_ms"]["prefill_ms"]["median"] / 1000.0,
+        _exp1_lookup(d1["records"], "32k", "native", "native_hf")["latency_ms"]["prefill_ms"]["median"] / 1000.0,
+    ]
+    native_tpot = [
+        dm1["cases"]["short_512"]["native_perf"]["tpot"]["median_ms"],
+        _exp1_lookup(d1["records"], "8k", "native", "native_hf")["tpot_ms"]["median"]["median"],
+        _exp1_lookup(d1["records"], "16k", "native", "native_hf")["tpot_ms"]["median"]["median"],
+        _exp1_lookup(d1["records"], "32k", "native", "native_hf")["tpot_ms"]["median"]["median"],
+    ]
+
+    # Panel (a): Cold Prefill TTFT across 512..32K (log scale seconds)
+    ttft_v1_s = [v1_map[s]["ttft_ms"]["median"] / 1000.0 for s in ctx_lens]
+    ttft_v0_s = [v0g_map[s]["ttft_ms"]["median"] / 1000.0 for s in ctx_lens]
+    ttft_chk_s = [p1_chk_map[s]["ttft_ms"]["median"] / 1000.0 for s in ctx_lens]
+    ttft_full_s = [p1_full_map[s]["ttft_ms"]["median"] / 1000.0 for s in ctx_lens]
+
+    w_b = 0.155
+    series_pref = [
+        (-2 * w_b, ttft_v1_s, "#4e79a7", "#244b7a", "vLLM V1 Default (Triton, bs=16)"),
+        (-1 * w_b, ttft_v0_s, "#f28e2b", "#a35200", "vLLM V0 (ROCmFlashAttn, bs=64)"),
+        (0.0, native_pref_s, "#7f7f7f", "#444444", "Native HF (CK SDPA, repeat_kv)"),
+        (1 * w_b, ttft_chk_s, "#2ca02c", "#1b6b1b", "P1: V1 Hygon CK (Chunked-2048, bs=64)"),
+        (2 * w_b, ttft_full_s, "#d62728", "#9e191a", "P1: V1 Hygon CK (Full-Prefill, bs=64)"),
+    ]
+    for offset, vals, col, tcol, lbl in series_pref:
+        bars = ax_p.bar(x + offset, vals, w_b, color=col, label=lbl, edgecolor="#222222", linewidth=0.5)
+        for bar, val in zip(bars, vals):
+            txt = f"{val:.1f}s" if val >= 10 else f"{val:.2f}s"
+            ax_p.text(
+                bar.get_x() + bar.get_width() / 2.0,
+                val * 1.15,
+                txt,
+                ha="center",
+                va="bottom",
+                fontsize=7.1,
+                fontweight="bold",
+                color=tcol,
+                rotation=90,
+            )
+
+    sp = dp1["baseline_speedups_32k"]
+    ax_p.text(
+        0.02,
+        0.72,
+        f"32K Cold Prefill Speedup:\n"
+        f"  Full-Prefill: {ttft_full_s[-1]:.2f}s ({sp['full_speedup_vs_v1_triton']:.1f}x vs V1, {sp['full_speedup_vs_v0_flash']:.1f}x vs V0)\n"
+        f"  Chunked-2048: {ttft_chk_s[-1]:.2f}s ({sp['chunked_speedup_vs_v1_triton']:.1f}x vs V1, {sp['chunked_speedup_vs_v0_flash']:.1f}x vs V0)",
+        transform=ax_p.transAxes,
+        ha="left",
+        va="top",
+        fontsize=7.3,
+        bbox={"boxstyle": "round,pad=0.28", "facecolor": "#eafaf1", "edgecolor": "#2ca02c"},
+    )
+    ax_p.set_yscale("log")
+    ax_p.set_xticks(x)
+    ax_p.set_xticklabels(ctx_labels)
+    ax_p.set_ylim(0.12, 6000)
+    ax_p.set_ylabel("Cold Prefill TTFT (seconds, log scale)")
+    ax_p.set_title("(a) Cold Prefill TTFT: Hygon CK-HND vs Baselines")
+    ax_p.legend(loc="upper left", fontsize=7.1, frameon=True)
+
+    # Panel (b): Decode ITL / TPOT across 512..32K + 53ms Pass Gate
+    v1_itl = [v1_map[s]["tpot_itl_median_ms"]["median"] for s in ctx_lens]
+    v0g_itl = [v0g_map[s]["tpot_itl_median_ms"]["median"] for s in ctx_lens]
+    chk_itl = [p1_chk_map[s]["tpot_itl_median_ms"]["median"] for s in ctx_lens]
+    full_itl = [p1_full_map[s]["tpot_itl_median_ms"]["median"] for s in ctx_lens]
+
+    ax_d.plot(x, native_tpot, "-^", color="#7f7f7f", linewidth=1.9, markersize=6.5, label="Native HF (repeat_kv SDPA)")
+    ax_d.plot(x, v1_itl, ":v", color="#4e79a7", linewidth=2.0, markersize=6.5, label="vLLM V1 Default (Triton, bs=16)")
+    ax_d.plot(x, v0g_itl, "--s", color="#f28e2b", linewidth=2.0, markersize=6.0, label="vLLM V0 (FlashAttn Graph, bs=64)")
+    ax_d.plot(x, chk_itl, "-o", color="#2ca02c", linewidth=2.1, markersize=6.5, label="P1: V1 Hygon CK (Chunked-2048, bs=64)")
+    ax_d.plot(x, full_itl, "-*", color="#d62728", linewidth=2.2, markersize=9.5, label="P1: V1 Hygon CK (Full-Prefill, bs=64)")
+    ax_d.axhline(53.0, color="#c0392b", linestyle="--", linewidth=1.2, alpha=0.8, label="Stage P1 Decode Gate (<= 53.0 ms)")
+
+    ax_d.annotate(f"{native_tpot[-1]:.1f}", xy=(3, native_tpot[-1]), xytext=(-6, 6), textcoords="offset points", ha="right", fontsize=8, fontweight="bold", color="#555555")
+    ax_d.annotate(f"Chk {chk_itl[-1]:.1f} / Full {full_itl[-1]:.1f}", xy=(3, full_itl[-1]), xytext=(-8, 8), textcoords="offset points", ha="right", fontsize=7.8, fontweight="bold", color="#9e191a")
+    ax_d.annotate(f"V0 {v0g_itl[-1]:.1f} / V1 {v1_itl[-1]:.1f}", xy=(3, v1_itl[-1]), xytext=(-8, -14), textcoords="offset points", ha="right", fontsize=7.6, fontweight="bold", color="#244b7a")
+    ax_d.text(
+        0.02,
+        0.46,
+        "Direct PagedAttention Decode (bs=64):\n"
+        "  512 & 8K Greedy Alignment: 33/33 (100%)\n"
+        "  32K ITL <= 53ms Gate: PASS (52.17 / 52.53 ms)",
+        transform=ax_d.transAxes,
+        ha="left",
+        va="top",
+        fontsize=7.5,
+        bbox={"boxstyle": "round,pad=0.3", "facecolor": "#f4f6f7", "edgecolor": "#7f8c8d"},
+    )
+    ax_d.set_xticks(x)
+    ax_d.set_xticklabels(ctx_labels)
+    ax_d.set_xlim(-0.25, 3.25)
+    ax_d.set_ylim(0, 285)
+    ax_d.set_ylabel("Median Decode ITL / TPOT (ms)")
+    ax_d.set_title("(b) Decode Latency Parity & Greedy Exact Alignment")
+    ax_d.legend(loc="upper left", fontsize=7.2, frameon=True)
+
+    # Panel (c): Exp-2 & Exp-3 Long-Context Recall Parity + V1 Prefix Cache Speedup
+    q_cats = ["Exp-2 16K\n(6-Needle, 120 tok)", "Exp-2 32K\n(6-Needle, 120 tok)", "Exp-3 16K+2K\n(6-Req Prefix Cache)"]
+    xq = np.arange(len(q_cats))
+    wq = 0.19
+
+    def _rec_pct(container: Dict[str, Any], key: str, ctx_lbl: str) -> float:
+        return next(r["fact_recall"] * 100.0 for r in container[key]["recall_records"] if r["context_label"] == ctx_lbl)
+
+    v0_bs16_vals = [
+        _rec_pct(dv, "vllm_v0_bs16_bug_note", "16k"),
+        _rec_pct(dv, "vllm_v0_bs16_bug_note", "32k"),
+        0.0,
+    ]
+    v1_tri_vals = [
+        _rec_pct(dv, "vllm_v1_triton_graph", "16k"),
+        _rec_pct(dv, "vllm_v1_triton_graph", "32k"),
+    ]
+    v0_bs64_vals = [
+        _rec_pct(dv, "vllm_v0_flash_graph", "16k"),
+        _rec_pct(dv, "vllm_v0_flash_graph", "32k"),
+        dv["vllm_v0_prefix_cache"]["mean_fact_recall"] * 100.0,
+    ]
+    p1_ck_vals = [
+        _rec_pct(dp1, "vllm_v1_hygon_ck_fullprefill", "16k"),
+        _rec_pct(dp1, "vllm_v1_hygon_ck_fullprefill", "32k"),
+        dp1["vllm_v1_hygon_ck_prefix_cache"]["mean_fact_recall"] * 100.0,
+    ]
+
+    b_bug = ax_q.bar(xq - 1.5 * wq, v0_bs16_vals, wq, color="#d62728", alpha=0.82, hatch="//", edgecolor="#922b21", label="V0 bs=16 (Corrupted -> Guard Blocked)")
+    b_tri = ax_q.bar(xq[:2] - 0.5 * wq, v1_tri_vals, wq, color="#4e79a7", label="vLLM V1 Default (Triton, bs=16)")
+    b_v0 = ax_q.bar(xq + 0.5 * wq, v0_bs64_vals, wq, color="#f28e2b", label="vLLM V0 (ROCmFlashAttn, bs=64)")
+    b_p1 = ax_q.bar(xq + 1.5 * wq, p1_ck_vals, wq, color="#2ca02c", edgecolor="#1b6b1b", label="P1: V1 Hygon CK (bs=64)")
+
+    for i, bar in enumerate(b_bug):
+        lbl = "0.0%\n(Crash)" if i == 2 else "0.0%"
+        ax_q.text(bar.get_x() + bar.get_width() / 2.0, 2.5, lbl, ha="center", va="bottom", fontsize=6.9, fontweight="bold", color="#922b21")
+    for bar, val in zip(b_tri, v1_tri_vals):
+        ax_q.text(bar.get_x() + bar.get_width() / 2.0, val + 2.0, f"{val:.1f}%", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#244b7a", rotation=90)
+    for bar, val in zip(b_v0, v0_bs64_vals):
+        ax_q.text(bar.get_x() + bar.get_width() / 2.0, val + 2.0, f"{val:.1f}%", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#a35200", rotation=90)
+    for bar, val in zip(b_p1, p1_ck_vals):
+        ax_q.text(bar.get_x() + bar.get_width() / 2.0, val + 2.0, f"{val:.1f}%", ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#1b6b1b", rotation=90)
+
+    pc_v0 = dv["vllm_v0_prefix_cache"]
+    pc_p1 = dp1["vllm_v1_hygon_ck_prefix_cache"]
+    cold_sp = pc_v0["req0_cold_ttft_ms"]["median"] / pc_p1["req0_cold_ttft_ms"]["median"]
+    sess_sp = pc_v0["session_total_ms"]["median"] / pc_p1["session_total_ms"]["median"]
+    ax_q.text(
+        0.02,
+        0.77,
+        f"Exp-3 Prefix Cache (16K+2K):\n"
+        f"  V0 bs=64: {pc_v0['req0_cold_ttft_ms']['median']/1000:.2f}s -> {pc_v0['req1_5_cached_ttft_ms']['median']:.0f}ms ({pc_v0['session_total_ms']['median']/1000:.2f}s)\n"
+        f"  P1 V1 CK: {pc_p1['req0_cold_ttft_ms']['median']/1000:.2f}s ({cold_sp:.1f}x) -> {pc_p1['req1_5_cached_ttft_ms']['median']:.0f}ms ({pc_p1['session_total_ms']['median']/1000:.2f}s, {sess_sp:.2f}x)",
+        transform=ax_q.transAxes,
+        ha="left",
+        va="top",
+        fontsize=7.0,
+        bbox={"boxstyle": "round,pad=0.28", "facecolor": "#eef6ff", "edgecolor": "#4e79a7"},
+    )
+    ax_q.set_xticks(xq)
+    ax_q.set_xticklabels(q_cats, fontsize=8.3)
+    ax_q.set_ylim(0, 165)
+    ax_q.set_ylabel("Fact Recall (%)")
+    ax_q.set_title("(c) Long-Context Recall & V1 Prefix Cache Speedup")
+    ax_q.legend(loc="upper left", fontsize=7.0, frameon=True)
+
+    gate_tag = "11/11 PASS" if dp1.get("pass_gate", {}).get("pass_gate_p1") else "FAIL"
+    fig.suptitle(
+        f"Stage P1 (Hygon K100_AI, Qwen3-8B BF16): vLLM V1 CK-HND Prefill + Direct PagedAttn Decode + bs=64 Guard ({gate_tag})",
+        fontsize=13.0,
+        fontweight="bold",
+    )
+    fig.savefig(out_path, dpi=200)
+    plt.close(fig)
+    return out_path
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate comparison figures for experiment stages.")
     parser.add_argument(
         "--stage",
-        choices=("m0", "m1", "m2", "m3", "m4", "all"),
+        choices=("m0", "m1", "m2", "m3", "m4", "vllm", "p1", "all"),
         default="all",
         help="Stage figure(s) to generate.",
     )
@@ -1332,6 +1707,14 @@ def main() -> int:
             generated.append(plot_m3(check_path=p3))
     if args.stage in ("m4", "all"):
         generated.extend(plot_m4())
+    if args.stage in ("vllm", "all"):
+        pv = Path("/workspace/results/vllm_comparison.json")
+        if pv.exists():
+            generated.append(plot_vllm(vllm_path=pv))
+    if args.stage in ("p1", "all"):
+        pp1 = Path("/workspace/results/p1_vllm_ck_optimization.json")
+        if pp1.exists():
+            generated.append(plot_p1_ck(p1_path=pp1))
 
     for p in generated:
         print(f"[PLOT] Saved {p}", flush=True)
