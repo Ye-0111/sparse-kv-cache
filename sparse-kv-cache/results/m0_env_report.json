@@ -1,0 +1,212 @@
+{
+  "timestamp": "2026-12-06T16:11:53",
+  "hostname": "4f731828f9d7",
+  "platform": {
+    "system": "Linux",
+    "release": "5.4.0-198-generic",
+    "version": "#218-Ubuntu SMP Fri Sep 27 20:18:53 UTC 2024",
+    "machine": "x86_64",
+    "os_release": "PRETTY_NAME=\"Ubuntu 22.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"22.04\"\nVERSION=\"22.04.5 LTS (Jammy Jellyfish)\"\nVERSION_CODENAME=jammy\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=jammy"
+  },
+  "cpu": {
+    "model_name": "Hygon C86 5380 16-core Processor",
+    "logical_cpus": 32,
+    "physical_sockets": 1,
+    "physical_cores": 16,
+    "numa_online": "0-1"
+  },
+  "host_ram": {
+    "total_kib": 65825120,
+    "available_kib": 54222928,
+    "total_gib": 62.78,
+    "available_gib": 51.71
+  },
+  "rlimit_memlock": {
+    "soft_bytes": -1,
+    "hard_bytes": -1,
+    "unlimited": true
+  },
+  "disk_usage": {
+    "workspace": {
+      "total_gib": 931.35,
+      "used_gib": 825.83,
+      "free_gib": 86.56
+    },
+    "models": {
+      "total_gib": 931.35,
+      "used_gib": 825.83,
+      "free_gib": 86.56
+    }
+  },
+  "host_dcu_metadata": {
+    "driver_version": "6.3.28-V1.3.0b",
+    "dtk_version": "DTK-25.04.4",
+    "hy_smi_summary": null
+  },
+  "container_dtk_version": "DTK-25.04.2\nFri Oct 31 11:33:24 CST 2025",
+  "software_stack": {
+    "python": "3.10.12",
+    "torch": "2.5.1",
+    "torch_hip": "6.3.25405",
+    "transformers": "4.57.1",
+    "accelerate": "1.11.0",
+    "safetensors": "0.6.2",
+    "tokenizers": "0.22.1",
+    "huggingface_hub": "0.36.0",
+    "numpy": "1.25.0",
+    "scipy": "1.15.3",
+    "matplotlib": "3.10.7",
+    "pyyaml": "6.0.3",
+    "pytest": "8.4.2"
+  },
+  "dcu": {
+    "is_available": true,
+    "device_count": 1,
+    "name": "K100_AI",
+    "gcn_arch_name": "gfx928:sramecc+:xnack-",
+    "multi_processor_count": 120,
+    "total_memory_bytes": 68702699520,
+    "total_memory_mib": 65520.0,
+    "total_memory_gib": 63.984,
+    "bf16_supported": true
+  },
+  "sdpa_probe": {
+    "global_flags": {
+      "flash_sdp_enabled": true,
+      "mem_efficient_sdp_enabled": true,
+      "math_sdp_enabled": true
+    },
+    "cases": {
+      "prefill_1024": {
+        "flash_attention": {
+          "supported": true,
+          "output_shape": [
+            1,
+            32,
+            1024,
+            128
+          ]
+        },
+        "efficient_attention": {
+          "supported": false,
+          "error": "RuntimeError: No available kernel. Aborting execution."
+        },
+        "math": {
+          "supported": true,
+          "output_shape": [
+            1,
+            32,
+            1024,
+            128
+          ]
+        }
+      },
+      "decode_1x1024": {
+        "flash_attention": {
+          "supported": true,
+          "output_shape": [
+            1,
+            32,
+            1,
+            128
+          ]
+        },
+        "efficient_attention": {
+          "supported": false,
+          "error": "RuntimeError: No available kernel. Aborting execution."
+        },
+        "math": {
+          "supported": true,
+          "output_shape": [
+            1,
+            32,
+            1,
+            128
+          ]
+        }
+      }
+    },
+    "gqa_32k_flash_diagnostic": {
+      "prefill_32k_repeatkv": {
+        "supported": true,
+        "output_shape": [
+          1,
+          32,
+          32768,
+          128
+        ],
+        "peak_allocated_mib": 1156.0
+      },
+      "prefill_32k_enable_gqa": {
+        "supported": false,
+        "error": "RuntimeError: No available kernel. Aborting execution."
+      }
+    }
+  },
+  "model_config": {
+    "model_path": "/models/Qwen3-8B",
+    "architectures": [
+      "Qwen3ForCausalLM"
+    ],
+    "model_type": "qwen3",
+    "num_hidden_layers": 36,
+    "num_attention_heads": 32,
+    "num_key_value_heads": 8,
+    "head_dim": 128,
+    "hidden_size": 4096,
+    "intermediate_size": 12288,
+    "max_position_embeddings": 40960,
+    "vocab_size": 151936,
+    "rope_theta": 1000000,
+    "torch_dtype": "torch.bfloat16"
+  },
+  "theoretical_kv_ledger": {
+    "bytes_per_token": 147456,
+    "kib_per_token": 144.0,
+    "block_size": 16,
+    "bytes_per_block": 2359296,
+    "mib_per_block": 2.25,
+    "contexts": {
+      "8192": {
+        "blocks": 512,
+        "bytes": 1207959552,
+        "gib": 1.125
+      },
+      "16384": {
+        "blocks": 1024,
+        "bytes": 2415919104,
+        "gib": 2.25
+      },
+      "32768": {
+        "blocks": 2048,
+        "bytes": 4831838208,
+        "gib": 4.5
+      },
+      "65536": {
+        "blocks": 4096,
+        "bytes": 9663676416,
+        "gib": 9.0
+      }
+    }
+  },
+  "enable_thinking_verified": {
+    "eager": {
+      "prompt_len": 25,
+      "status": "ok",
+      "generated_text_preview": "4<|im_end|>\n\n**4**<|im_end|>\n\n**",
+      "contains_think_tag": false
+    },
+    "sdpa": {
+      "prompt_len": 25,
+      "status": "ok",
+      "generated_text_preview": "4<|im_end|>\n\n4<|im_end|>\n\n4<|im_end|>\n\n",
+      "contains_think_tag": false
+    },
+    "sdpa_repeat_kv": {
+      "prompt_len": 25,
+      "status": "ok",
+      "generated_text_preview": "4<|im_end|>\n\n4<|im_end|>\n\n4<|im_end|>\n\n",
+      "contains_think_tag": false
+    }
+  }
+}

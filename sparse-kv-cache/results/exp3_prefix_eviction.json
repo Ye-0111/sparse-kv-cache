@@ -1,0 +1,1017 @@
+{
+  "timestamp": "2026-12-06T22:56:54",
+  "model_path": "/models/Qwen3-8B",
+  "dtype": "bfloat16",
+  "seed": 42,
+  "enable_thinking": false,
+  "do_sample": false,
+  "num_repeats": 3,
+  "workload": {
+    "prefix_tokens": 16384,
+    "suffix_tokens": 2048,
+    "num_queries": 6,
+    "decode_steps": 64,
+    "selection_policy": "dynamic_layer0",
+    "k_budget": 256,
+    "sink_blocks": 4,
+    "recent_window_blocks": 28
+  },
+  "records": [
+    {
+      "regime_name": "regime_a_fit_prefix",
+      "hbm_max_blocks": 640,
+      "ram_max_blocks": 416,
+      "eviction_policy": "lru",
+      "num_repeats": 3,
+      "session_total_ms": {
+        "median": 69867.66,
+        "min": 69724.01,
+        "max": 70075.6
+      },
+      "reuse_mean_hbm_ret": {
+        "median": 0.5002,
+        "min": 0.5002,
+        "max": 0.5002
+      },
+      "reuse_mean_ram_only_ret": {
+        "median": 0.4021,
+        "min": 0.4021,
+        "max": 0.4021
+      },
+      "reuse_mean_hbm_or_ram_ret": {
+        "median": 0.9023,
+        "min": 0.9023,
+        "max": 0.9023
+      },
+      "reuse_cum_ssd_to_ram_mib": {
+        "median": 1840.5,
+        "min": 1840.5,
+        "max": 1840.5
+      },
+      "reuse_cum_h2d_mib": {
+        "median": 9765.0,
+        "min": 9765.0,
+        "max": 9765.0
+      },
+      "reuse_cum_swap_total_mib": {
+        "median": 11605.5,
+        "min": 11605.5,
+        "max": 11605.5
+      },
+      "mean_fact_recall": 0.0,
+      "per_request": [
+        {
+          "req_idx": 0,
+          "target_subsystem": "DELTA",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 0,
+          "hbm_ret_rate_med": 0.5,
+          "ram_only_ret_rate_med": 0.4023,
+          "hbm_or_ram_ret_rate_med": 0.9023,
+          "ssd_to_ram_mib": {
+            "median": 236.25,
+            "min": 236.25,
+            "max": 236.25
+          },
+          "h2d_mib": {
+            "median": 873.0,
+            "min": 873.0,
+            "max": 873.0
+          },
+          "tpot_med_ms": {
+            "median": 79.219,
+            "min": 78.917,
+            "max": 79.746
+          },
+          "req_total_ms": {
+            "median": 15556.31,
+            "min": 15406.91,
+            "max": 15656.91
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 0,
+            "ram": 0,
+            "ssd": 0
+          }
+        },
+        {
+          "req_idx": 1,
+          "target_subsystem": "CHARLIE",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.4971,
+          "ram_only_ret_rate_med": 0.4053,
+          "hbm_or_ram_ret_rate_med": 0.9023,
+          "ssd_to_ram_mib": {
+            "median": 238.5,
+            "min": 238.5,
+            "max": 238.5
+          },
+          "h2d_mib": {
+            "median": 1606.5,
+            "min": 1606.5,
+            "max": 1606.5
+          },
+          "tpot_med_ms": {
+            "median": 76.793,
+            "min": 76.738,
+            "max": 76.823
+          },
+          "req_total_ms": {
+            "median": 10442.08,
+            "min": 10419.96,
+            "max": 10473.41
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 512,
+            "ram": 412,
+            "ssd": 100
+          }
+        },
+        {
+          "req_idx": 2,
+          "target_subsystem": "ALPHA",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.502,
+          "ram_only_ret_rate_med": 0.4004,
+          "hbm_or_ram_ret_rate_med": 0.9023,
+          "ssd_to_ram_mib": {
+            "median": 328.5,
+            "min": 328.5,
+            "max": 328.5
+          },
+          "h2d_mib": {
+            "median": 2040.75,
+            "min": 2040.75,
+            "max": 2040.75
+          },
+          "tpot_med_ms": {
+            "median": 79.139,
+            "min": 78.865,
+            "max": 79.59
+          },
+          "req_total_ms": {
+            "median": 11198.81,
+            "min": 10756.12,
+            "max": 11300.26
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 509,
+            "ram": 415,
+            "ssd": 100
+          }
+        },
+        {
+          "req_idx": 3,
+          "target_subsystem": "FOXTROT",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.501,
+          "ram_only_ret_rate_med": 0.4014,
+          "hbm_or_ram_ret_rate_med": 0.9023,
+          "ssd_to_ram_mib": {
+            "median": 425.25,
+            "min": 425.25,
+            "max": 425.25
+          },
+          "h2d_mib": {
+            "median": 2045.25,
+            "min": 2045.25,
+            "max": 2045.25
+          },
+          "tpot_med_ms": {
+            "median": 78.919,
+            "min": 78.634,
+            "max": 78.954
+          },
+          "req_total_ms": {
+            "median": 10824.34,
+            "min": 10780.76,
+            "max": 11422.09
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 514,
+            "ram": 410,
+            "ssd": 100
+          }
+        },
+        {
+          "req_idx": 4,
+          "target_subsystem": "BRAVO",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.499,
+          "ram_only_ret_rate_med": 0.4033,
+          "hbm_or_ram_ret_rate_med": 0.9023,
+          "ssd_to_ram_mib": {
+            "median": 432.0,
+            "min": 432.0,
+            "max": 432.0
+          },
+          "h2d_mib": {
+            "median": 2013.75,
+            "min": 2013.75,
+            "max": 2013.75
+          },
+          "tpot_med_ms": {
+            "median": 78.542,
+            "min": 78.517,
+            "max": 78.589
+          },
+          "req_total_ms": {
+            "median": 10831.4,
+            "min": 10773.89,
+            "max": 10845.12
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 513,
+            "ram": 411,
+            "ssd": 100
+          }
+        },
+        {
+          "req_idx": 5,
+          "target_subsystem": "ECHO",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.502,
+          "ram_only_ret_rate_med": 0.4004,
+          "hbm_or_ram_ret_rate_med": 0.9023,
+          "ssd_to_ram_mib": {
+            "median": 416.25,
+            "min": 416.25,
+            "max": 416.25
+          },
+          "h2d_mib": {
+            "median": 2058.75,
+            "min": 2058.75,
+            "max": 2058.75
+          },
+          "tpot_med_ms": {
+            "median": 79.235,
+            "min": 78.292,
+            "max": 79.407
+          },
+          "req_total_ms": {
+            "median": 10864.63,
+            "min": 10801.54,
+            "max": 11227.53
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 511,
+            "ram": 413,
+            "ssd": 100
+          }
+        }
+      ]
+    },
+    {
+      "regime_name": "regime_a_fit_prefix",
+      "hbm_max_blocks": 640,
+      "ram_max_blocks": 416,
+      "eviction_policy": "ref_lru",
+      "num_repeats": 3,
+      "session_total_ms": {
+        "median": 75757.68,
+        "min": 75719.47,
+        "max": 76577.13
+      },
+      "reuse_mean_hbm_ret": {
+        "median": 0.5244,
+        "min": 0.5244,
+        "max": 0.5244
+      },
+      "reuse_mean_ram_only_ret": {
+        "median": 0.4041,
+        "min": 0.4041,
+        "max": 0.4041
+      },
+      "reuse_mean_hbm_or_ram_ret": {
+        "median": 0.9285,
+        "min": 0.9285,
+        "max": 0.9285
+      },
+      "reuse_cum_ssd_to_ram_mib": {
+        "median": 5393.25,
+        "min": 5393.25,
+        "max": 5393.25
+      },
+      "reuse_cum_h2d_mib": {
+        "median": 13450.5,
+        "min": 13450.5,
+        "max": 13450.5
+      },
+      "reuse_cum_swap_total_mib": {
+        "median": 18843.75,
+        "min": 18843.75,
+        "max": 18843.75
+      },
+      "mean_fact_recall": 0.0,
+      "per_request": [
+        {
+          "req_idx": 0,
+          "target_subsystem": "DELTA",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 0,
+          "hbm_ret_rate_med": 0.5,
+          "ram_only_ret_rate_med": 0.4023,
+          "hbm_or_ram_ret_rate_med": 0.9023,
+          "ssd_to_ram_mib": {
+            "median": 236.25,
+            "min": 236.25,
+            "max": 236.25
+          },
+          "h2d_mib": {
+            "median": 873.0,
+            "min": 873.0,
+            "max": 873.0
+          },
+          "tpot_med_ms": {
+            "median": 79.92,
+            "min": 79.34,
+            "max": 80.109
+          },
+          "req_total_ms": {
+            "median": 15708.8,
+            "min": 15685.59,
+            "max": 16005.76
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 0,
+            "ram": 0,
+            "ssd": 0
+          }
+        },
+        {
+          "req_idx": 1,
+          "target_subsystem": "CHARLIE",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.5215,
+          "ram_only_ret_rate_med": 0.4053,
+          "hbm_or_ram_ret_rate_med": 0.9268,
+          "ssd_to_ram_mib": {
+            "median": 774.0,
+            "min": 774.0,
+            "max": 774.0
+          },
+          "h2d_mib": {
+            "median": 2436.75,
+            "min": 2436.75,
+            "max": 2436.75
+          },
+          "tpot_med_ms": {
+            "median": 90.516,
+            "min": 90.467,
+            "max": 90.837
+          },
+          "req_total_ms": {
+            "median": 11743.0,
+            "min": 11628.89,
+            "max": 11753.14
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 512,
+            "ram": 412,
+            "ssd": 100
+          }
+        },
+        {
+          "req_idx": 2,
+          "target_subsystem": "ALPHA",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.5264,
+          "ram_only_ret_rate_med": 0.4014,
+          "hbm_or_ram_ret_rate_med": 0.9277,
+          "ssd_to_ram_mib": {
+            "median": 1030.5,
+            "min": 1030.5,
+            "max": 1030.5
+          },
+          "h2d_mib": {
+            "median": 2585.25,
+            "min": 2585.25,
+            "max": 2585.25
+          },
+          "tpot_med_ms": {
+            "median": 86.9,
+            "min": 86.779,
+            "max": 88.665
+          },
+          "req_total_ms": {
+            "median": 11725.58,
+            "min": 11721.1,
+            "max": 11947.73
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 534,
+            "ram": 415,
+            "ssd": 75
+          }
+        },
+        {
+          "req_idx": 3,
+          "target_subsystem": "FOXTROT",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.5244,
+          "ram_only_ret_rate_med": 0.4062,
+          "hbm_or_ram_ret_rate_med": 0.9307,
+          "ssd_to_ram_mib": {
+            "median": 1190.25,
+            "min": 1190.25,
+            "max": 1190.25
+          },
+          "h2d_mib": {
+            "median": 2763.0,
+            "min": 2763.0,
+            "max": 2763.0
+          },
+          "tpot_med_ms": {
+            "median": 96.071,
+            "min": 94.988,
+            "max": 96.106
+          },
+          "req_total_ms": {
+            "median": 12066.89,
+            "min": 11995.08,
+            "max": 12181.35
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 539,
+            "ram": 411,
+            "ssd": 74
+          }
+        },
+        {
+          "req_idx": 4,
+          "target_subsystem": "BRAVO",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.5225,
+          "ram_only_ret_rate_med": 0.4062,
+          "hbm_or_ram_ret_rate_med": 0.9287,
+          "ssd_to_ram_mib": {
+            "median": 1228.5,
+            "min": 1228.5,
+            "max": 1228.5
+          },
+          "h2d_mib": {
+            "median": 2848.5,
+            "min": 2848.5,
+            "max": 2848.5
+          },
+          "tpot_med_ms": {
+            "median": 94.999,
+            "min": 94.674,
+            "max": 95.249
+          },
+          "req_total_ms": {
+            "median": 12093.26,
+            "min": 12068.94,
+            "max": 12207.73
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 537,
+            "ram": 416,
+            "ssd": 71
+          }
+        },
+        {
+          "req_idx": 5,
+          "target_subsystem": "ECHO",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.5273,
+          "ram_only_ret_rate_med": 0.4014,
+          "hbm_or_ram_ret_rate_med": 0.9287,
+          "ssd_to_ram_mib": {
+            "median": 1170.0,
+            "min": 1170.0,
+            "max": 1170.0
+          },
+          "h2d_mib": {
+            "median": 2817.0,
+            "min": 2817.0,
+            "max": 2817.0
+          },
+          "tpot_med_ms": {
+            "median": 94.364,
+            "min": 93.574,
+            "max": 97.077
+          },
+          "req_total_ms": {
+            "median": 12606.65,
+            "min": 12081.38,
+            "max": 12750.87
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 535,
+            "ram": 416,
+            "ssd": 73
+          }
+        }
+      ]
+    },
+    {
+      "regime_name": "regime_b_80pct_strict",
+      "hbm_max_blocks": 640,
+      "ram_max_blocks": 288,
+      "eviction_policy": "lru",
+      "num_repeats": 3,
+      "session_total_ms": {
+        "median": 72992.73,
+        "min": 72694.5,
+        "max": 73666.78
+      },
+      "reuse_mean_hbm_ret": {
+        "median": 0.5002,
+        "min": 0.5002,
+        "max": 0.5002
+      },
+      "reuse_mean_ram_only_ret": {
+        "median": 0.2771,
+        "min": 0.2771,
+        "max": 0.2771
+      },
+      "reuse_mean_hbm_or_ram_ret": {
+        "median": 0.7773,
+        "min": 0.7773,
+        "max": 0.7773
+      },
+      "reuse_cum_ssd_to_ram_mib": {
+        "median": 3881.25,
+        "min": 3881.25,
+        "max": 3881.25
+      },
+      "reuse_cum_h2d_mib": {
+        "median": 9807.75,
+        "min": 9807.75,
+        "max": 9807.75
+      },
+      "reuse_cum_swap_total_mib": {
+        "median": 13689.0,
+        "min": 13689.0,
+        "max": 13689.0
+      },
+      "mean_fact_recall": 0.0,
+      "per_request": [
+        {
+          "req_idx": 0,
+          "target_subsystem": "DELTA",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 0,
+          "hbm_ret_rate_med": 0.5,
+          "ram_only_ret_rate_med": 0.2773,
+          "hbm_or_ram_ret_rate_med": 0.7773,
+          "ssd_to_ram_mib": {
+            "median": 330.75,
+            "min": 330.75,
+            "max": 330.75
+          },
+          "h2d_mib": {
+            "median": 873.0,
+            "min": 873.0,
+            "max": 873.0
+          },
+          "tpot_med_ms": {
+            "median": 79.954,
+            "min": 79.853,
+            "max": 80.172
+          },
+          "req_total_ms": {
+            "median": 16240.44,
+            "min": 16022.33,
+            "max": 16656.88
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 0,
+            "ram": 0,
+            "ssd": 0
+          }
+        },
+        {
+          "req_idx": 1,
+          "target_subsystem": "CHARLIE",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.4971,
+          "ram_only_ret_rate_med": 0.2803,
+          "hbm_or_ram_ret_rate_med": 0.7773,
+          "ssd_to_ram_mib": {
+            "median": 569.25,
+            "min": 569.25,
+            "max": 569.25
+          },
+          "h2d_mib": {
+            "median": 1611.0,
+            "min": 1611.0,
+            "max": 1611.0
+          },
+          "tpot_med_ms": {
+            "median": 77.427,
+            "min": 77.291,
+            "max": 77.709
+          },
+          "req_total_ms": {
+            "median": 10945.76,
+            "min": 10910.31,
+            "max": 11025.4
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 512,
+            "ram": 284,
+            "ssd": 228
+          }
+        },
+        {
+          "req_idx": 2,
+          "target_subsystem": "ALPHA",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.502,
+          "ram_only_ret_rate_med": 0.2754,
+          "hbm_or_ram_ret_rate_med": 0.7773,
+          "ssd_to_ram_mib": {
+            "median": 785.25,
+            "min": 785.25,
+            "max": 785.25
+          },
+          "h2d_mib": {
+            "median": 2049.75,
+            "min": 2049.75,
+            "max": 2049.75
+          },
+          "tpot_med_ms": {
+            "median": 79.135,
+            "min": 78.943,
+            "max": 80.892
+          },
+          "req_total_ms": {
+            "median": 11467.97,
+            "min": 11305.42,
+            "max": 11737.3
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 509,
+            "ram": 287,
+            "ssd": 228
+          }
+        },
+        {
+          "req_idx": 3,
+          "target_subsystem": "FOXTROT",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.501,
+          "ram_only_ret_rate_med": 0.2764,
+          "hbm_or_ram_ret_rate_med": 0.7773,
+          "ssd_to_ram_mib": {
+            "median": 839.25,
+            "min": 839.25,
+            "max": 839.25
+          },
+          "h2d_mib": {
+            "median": 2058.75,
+            "min": 2058.75,
+            "max": 2058.75
+          },
+          "tpot_med_ms": {
+            "median": 79.076,
+            "min": 78.713,
+            "max": 79.507
+          },
+          "req_total_ms": {
+            "median": 11418.46,
+            "min": 11355.69,
+            "max": 11483.83
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 514,
+            "ram": 282,
+            "ssd": 228
+          }
+        },
+        {
+          "req_idx": 4,
+          "target_subsystem": "BRAVO",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.499,
+          "ram_only_ret_rate_med": 0.2783,
+          "hbm_or_ram_ret_rate_med": 0.7773,
+          "ssd_to_ram_mib": {
+            "median": 839.25,
+            "min": 839.25,
+            "max": 839.25
+          },
+          "h2d_mib": {
+            "median": 2018.25,
+            "min": 2018.25,
+            "max": 2018.25
+          },
+          "tpot_med_ms": {
+            "median": 79.137,
+            "min": 78.722,
+            "max": 79.299
+          },
+          "req_total_ms": {
+            "median": 11396.69,
+            "min": 11383.77,
+            "max": 11406.98
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 513,
+            "ram": 283,
+            "ssd": 228
+          }
+        },
+        {
+          "req_idx": 5,
+          "target_subsystem": "ECHO",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.502,
+          "ram_only_ret_rate_med": 0.2754,
+          "hbm_or_ram_ret_rate_med": 0.7773,
+          "ssd_to_ram_mib": {
+            "median": 848.25,
+            "min": 848.25,
+            "max": 848.25
+          },
+          "h2d_mib": {
+            "median": 2070.0,
+            "min": 2070.0,
+            "max": 2070.0
+          },
+          "tpot_med_ms": {
+            "median": 78.92,
+            "min": 78.056,
+            "max": 79.313
+          },
+          "req_total_ms": {
+            "median": 11490.06,
+            "min": 11421.16,
+            "max": 11594.78
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 511,
+            "ram": 285,
+            "ssd": 228
+          }
+        }
+      ]
+    },
+    {
+      "regime_name": "regime_b_80pct_strict",
+      "hbm_max_blocks": 640,
+      "ram_max_blocks": 288,
+      "eviction_policy": "ref_lru",
+      "num_repeats": 3,
+      "session_total_ms": {
+        "median": 86166.75,
+        "min": 79744.61,
+        "max": 91021.78
+      },
+      "reuse_mean_hbm_ret": {
+        "median": 0.5244,
+        "min": 0.5244,
+        "max": 0.5244
+      },
+      "reuse_mean_ram_only_ret": {
+        "median": 0.2791,
+        "min": 0.2791,
+        "max": 0.2791
+      },
+      "reuse_mean_hbm_or_ram_ret": {
+        "median": 0.8035,
+        "min": 0.8035,
+        "max": 0.8035
+      },
+      "reuse_cum_ssd_to_ram_mib": {
+        "median": 7627.5,
+        "min": 7627.5,
+        "max": 7627.5
+      },
+      "reuse_cum_h2d_mib": {
+        "median": 13569.75,
+        "min": 13569.75,
+        "max": 13569.75
+      },
+      "reuse_cum_swap_total_mib": {
+        "median": 21197.25,
+        "min": 21197.25,
+        "max": 21197.25
+      },
+      "mean_fact_recall": 0.0,
+      "per_request": [
+        {
+          "req_idx": 0,
+          "target_subsystem": "DELTA",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 0,
+          "hbm_ret_rate_med": 0.5,
+          "ram_only_ret_rate_med": 0.2773,
+          "hbm_or_ram_ret_rate_med": 0.7773,
+          "ssd_to_ram_mib": {
+            "median": 330.75,
+            "min": 330.75,
+            "max": 330.75
+          },
+          "h2d_mib": {
+            "median": 873.0,
+            "min": 873.0,
+            "max": 873.0
+          },
+          "tpot_med_ms": {
+            "median": 80.016,
+            "min": 79.799,
+            "max": 80.794
+          },
+          "req_total_ms": {
+            "median": 16718.96,
+            "min": 16146.61,
+            "max": 19855.73
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 0,
+            "ram": 0,
+            "ssd": 0
+          }
+        },
+        {
+          "req_idx": 1,
+          "target_subsystem": "CHARLIE",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.5215,
+          "ram_only_ret_rate_med": 0.2803,
+          "hbm_or_ram_ret_rate_med": 0.8018,
+          "ssd_to_ram_mib": {
+            "median": 1156.5,
+            "min": 1156.5,
+            "max": 1156.5
+          },
+          "h2d_mib": {
+            "median": 2427.75,
+            "min": 2427.75,
+            "max": 2427.75
+          },
+          "tpot_med_ms": {
+            "median": 90.285,
+            "min": 89.449,
+            "max": 91.015
+          },
+          "req_total_ms": {
+            "median": 13376.58,
+            "min": 12359.61,
+            "max": 14520.89
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 512,
+            "ram": 284,
+            "ssd": 228
+          }
+        },
+        {
+          "req_idx": 2,
+          "target_subsystem": "ALPHA",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.5264,
+          "ram_only_ret_rate_med": 0.2764,
+          "hbm_or_ram_ret_rate_med": 0.8027,
+          "ssd_to_ram_mib": {
+            "median": 1473.75,
+            "min": 1473.75,
+            "max": 1473.75
+          },
+          "h2d_mib": {
+            "median": 2603.25,
+            "min": 2603.25,
+            "max": 2603.25
+          },
+          "tpot_med_ms": {
+            "median": 87.877,
+            "min": 86.783,
+            "max": 88.54
+          },
+          "req_total_ms": {
+            "median": 12368.35,
+            "min": 12310.55,
+            "max": 14396.4
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 534,
+            "ram": 287,
+            "ssd": 203
+          }
+        },
+        {
+          "req_idx": 3,
+          "target_subsystem": "FOXTROT",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.5244,
+          "ram_only_ret_rate_med": 0.2812,
+          "hbm_or_ram_ret_rate_med": 0.8057,
+          "ssd_to_ram_mib": {
+            "median": 1665.0,
+            "min": 1665.0,
+            "max": 1665.0
+          },
+          "h2d_mib": {
+            "median": 2796.75,
+            "min": 2796.75,
+            "max": 2796.75
+          },
+          "tpot_med_ms": {
+            "median": 98.431,
+            "min": 98.029,
+            "max": 98.468
+          },
+          "req_total_ms": {
+            "median": 13367.61,
+            "min": 12690.66,
+            "max": 13871.24
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 539,
+            "ram": 283,
+            "ssd": 202
+          }
+        },
+        {
+          "req_idx": 4,
+          "target_subsystem": "BRAVO",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.5225,
+          "ram_only_ret_rate_med": 0.2812,
+          "hbm_or_ram_ret_rate_med": 0.8037,
+          "ssd_to_ram_mib": {
+            "median": 1694.25,
+            "min": 1694.25,
+            "max": 1694.25
+          },
+          "h2d_mib": {
+            "median": 2877.75,
+            "min": 2877.75,
+            "max": 2877.75
+          },
+          "tpot_med_ms": {
+            "median": 96.839,
+            "min": 96.421,
+            "max": 99.855
+          },
+          "req_total_ms": {
+            "median": 15398.16,
+            "min": 12828.61,
+            "max": 15621.05
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 537,
+            "ram": 288,
+            "ssd": 199
+          }
+        },
+        {
+          "req_idx": 5,
+          "target_subsystem": "ECHO",
+          "fact_recall": 0.0,
+          "matched_prefix_blocks": 1024,
+          "hbm_ret_rate_med": 0.5273,
+          "ram_only_ret_rate_med": 0.2764,
+          "hbm_or_ram_ret_rate_med": 0.8037,
+          "ssd_to_ram_mib": {
+            "median": 1638.0,
+            "min": 1638.0,
+            "max": 1638.0
+          },
+          "h2d_mib": {
+            "median": 2864.25,
+            "min": 2864.25,
+            "max": 2864.25
+          },
+          "tpot_med_ms": {
+            "median": 93.774,
+            "min": 93.406,
+            "max": 94.708
+          },
+          "req_total_ms": {
+            "median": 13233.02,
+            "min": 12808.77,
+            "max": 14977.66
+          },
+          "prefix_hits_first_trial": {
+            "hbm": 535,
+            "ram": 288,
+            "ssd": 201
+          }
+        }
+      ]
+    }
+  ]
+}

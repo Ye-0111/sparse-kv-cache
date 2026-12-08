@@ -1,0 +1,120 @@
+model_path: /models/Qwen3-8B
+dtype: bfloat16
+seed: 42
+enable_thinking: false
+do_sample: false
+
+kv_spec:
+  num_layers: 36
+  num_attention_heads: 32
+  num_kv_heads: 8
+  head_dim: 128
+  block_size: 16
+  dtype: bfloat16
+
+gate1_dynamic_oracle_alignment:
+  8k_dynamic_layer0:
+    seq_len: 8192
+    decode_steps: 64
+    selection_policy: dynamic_layer0
+    hbm_max_blocks: 128
+    ram_max_blocks: 256
+    k_budget: 64
+    sink_blocks: 4
+    recent_window_blocks: 16
+    score_agg: max
+    ssd_cache_dir: /workspace/ssd_cache_m3_g1
+    ssd_io_mode: o_direct_cold
+  4k_hybrid_dense_first_2:
+    seq_len: 4096
+    decode_steps: 32
+    selection_policy: hybrid_dense_first_k
+    dense_first_k_layers: 2
+    hbm_max_blocks: 64
+    ram_max_blocks: 256
+    k_budget: 32
+    sink_blocks: 4
+    recent_window_blocks: 12
+    score_agg: max
+    ssd_cache_dir: null
+    ssd_io_mode: o_direct_cold
+  4k_dynamic_per_layer:
+    seq_len: 4096
+    decode_steps: 32
+    selection_policy: dynamic_per_layer
+    hbm_max_blocks: 64
+    ram_max_blocks: 256
+    k_budget: 32
+    sink_blocks: 4
+    recent_window_blocks: 12
+    score_agg: max
+    ssd_cache_dir: null
+    ssd_io_mode: o_direct_cold
+
+gate2_adaptive_full_fallback:
+  8k_full_fallback_vs_native:
+    seq_len: 8192
+    decode_steps: 64
+    selection_policy: dynamic_layer0
+    adaptive_full_fallback: true
+    hbm_max_blocks: 544
+    ram_max_blocks: 0
+    k_budget: 64
+    sink_blocks: 4
+    recent_window_blocks: 16
+  1k_inflection_crossing:
+    seq_len: 1024
+    decode_steps: 48
+    selection_policy: dynamic_layer0
+    adaptive_full_fallback: true
+    hbm_max_blocks: 65
+    ram_max_blocks: 32
+    k_budget: 32
+    sink_blocks: 4
+    recent_window_blocks: 12
+
+gate3_shared_prefix_ref_lru:
+  shared_prefix_tokens: 4096
+  suffix_tokens: 1536
+  num_requests: 4
+  decode_steps: 32
+  selection_policy: dynamic_layer0
+  hbm_max_blocks: 160
+  ram_max_blocks: 120
+  k_budget: 96
+  sink_blocks: 4
+  recent_window_blocks: 16
+  ssd_io_mode: o_direct_cold
+  ssd_dir_align: /workspace/ssd_cache_m3_g3_align
+  ssd_dir_lru: /workspace/ssd_cache_m3_g3_lru
+  ssd_dir_ref: /workspace/ssd_cache_m3_g3_ref
+
+gate4_16k_and_32k_e2e:
+  ctx_16k:
+    seq_len: 16384
+    decode_steps: 32
+    constrained_full_hbm: 256
+    full_hbm: 1088
+    sparse_hbm: 256
+    sparse_ram: 410
+    k_budget: 128
+    sink_blocks: 4
+    recent_window_blocks: 28
+    ssd_dir_sw: /workspace/ssd_cache_m3_g4_16k_sw
+    ssd_dir_dyn: /workspace/ssd_cache_m3_g4_16k_dyn
+  ctx_32k:
+    seq_len: 32768
+    decode_steps: 32
+    constrained_full_hbm: 512
+    full_hbm: 2112
+    sparse_hbm: 512
+    sparse_ram: 820
+    k_budget: 256
+    sink_blocks: 4
+    recent_window_blocks: 28
+    ssd_dir_sw: /workspace/ssd_cache_m3_g4_32k_sw
+    ssd_dir_dyn: /workspace/ssd_cache_m3_g4_32k_dyn
+
+outputs:
+  dynamic_check_json: /workspace/results/m3_dynamic_check.json
+  m3_figure: /workspace/results/figures/m3_dynamic_summary.png

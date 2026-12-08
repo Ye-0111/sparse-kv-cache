@@ -1,0 +1,15 @@
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.h5
+data/
+logs/
+__pycache__/
+.codex/
+.remote-server/
+.zmy_bashrc
+codex-proxy.sh
+models/
+*.safetensors
+*.gguf

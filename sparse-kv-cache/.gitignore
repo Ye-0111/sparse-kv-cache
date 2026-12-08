@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+logs/
+ssd_cache/
+*.bin
+*.tmp
+.DS_Store

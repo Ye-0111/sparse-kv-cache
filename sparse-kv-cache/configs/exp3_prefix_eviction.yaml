@@ -1,0 +1,43 @@
+model_path: /models/Qwen3-8B
+dtype: bfloat16
+seed: 42
+enable_thinking: false
+do_sample: false
+num_repeats: 3
+ssd_io_mode: o_direct_cold
+
+kv_spec:
+  num_layers: 36
+  num_attention_heads: 32
+  num_kv_heads: 8
+  head_dim: 128
+  block_size: 16
+  dtype: bfloat16
+
+workload:
+  prefix_tokens: 16384
+  suffix_tokens: 2048
+  num_queries: 6
+  decode_steps: 64
+  selection_policy: dynamic_layer0
+  k_budget: 256
+  sink_blocks: 4
+  recent_window_blocks: 28
+
+regimes:
+  - name: "regime_a_fit_prefix"
+    description: "HBM=62.5% of prefix (640), RAM=416 -> HBM+RAM=1056 >= 1024 prefix blocks"
+    hbm_max_blocks: 640
+    ram_max_blocks: 416
+  - name: "regime_b_80pct_strict"
+    description: "HBM=62.5% of prefix (640), RAM=288 -> HBM+RAM=928 < 1024 prefix blocks (strict 80% total)"
+    hbm_max_blocks: 640
+    ram_max_blocks: 288
+
+eviction_policies:
+  - lru
+  - ref_lru
+
+outputs:
+  json_path: /workspace/results/exp3_prefix_eviction.json
+  csv_path: /workspace/results/exp3_prefix_eviction.csv

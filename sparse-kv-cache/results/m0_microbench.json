@@ -1,0 +1,1195 @@
+{
+  "timestamp": "2026-12-06T16:13:30",
+  "config": {
+    "model_path": "/models/Qwen3-8B",
+    "dtype": "bfloat16",
+    "seed": 42,
+    "enable_thinking": false,
+    "do_sample": false,
+    "baseline_context_lengths": [
+      8192,
+      32768
+    ],
+    "decode_steps": 32,
+    "attn_implementations": [
+      "eager",
+      "sdpa",
+      "sdpa_repeat_kv"
+    ],
+    "kv_spec": {
+      "block_size": 16,
+      "num_layers": 36,
+      "num_kv_heads": 8,
+      "head_dim": 128
+    },
+    "pcie_bench": {
+      "batch_blocks": [
+        1,
+        8,
+        16,
+        32
+      ],
+      "warmup": 5,
+      "repeats": 30
+    },
+    "ssd_bench": {
+      "cache_dir": "/workspace/ssd_cache_m0",
+      "batch_blocks": [
+        1,
+        8,
+        16,
+        32
+      ],
+      "repeats": 10,
+      "io_modes": [
+        "buffered_os_cache",
+        "posix_fadvise_cold",
+        "o_direct_cold"
+      ]
+    },
+    "outputs": {
+      "env_report": "/workspace/results/m0_env_report.json",
+      "microbench": "/workspace/results/m0_microbench.json"
+    }
+  },
+  "pcie_hbm_ram": {
+    "block_shape_bf16": [
+      36,
+      2,
+      16,
+      8,
+      128
+    ],
+    "modes": {
+      "pinned_ram": {
+        "1_blocks": {
+          "n_blocks": 1,
+          "is_pinned": true,
+          "non_blocking_used": true,
+          "roundtrip_integrity_ok": true,
+          "h2d": {
+            "bytes": 2359296,
+            "mib": 2.25,
+            "repeats": 30,
+            "latency_median_ms": 0.1877,
+            "latency_p95_ms": 0.1931,
+            "latency_mean_ms": 0.1874,
+            "latency_min_ms": 0.1821,
+            "latency_max_ms": 0.224,
+            "bandwidth_median_mib_s": 11987.34,
+            "bandwidth_p95_mib_s": 11654.49,
+            "bandwidth_median_gib_s": 11.706,
+            "bandwidth_p95_gib_s": 11.381
+          },
+          "d2h": {
+            "bytes": 2359296,
+            "mib": 2.25,
+            "repeats": 30,
+            "latency_median_ms": 0.1823,
+            "latency_p95_ms": 0.1914,
+            "latency_mean_ms": 0.1833,
+            "latency_min_ms": 0.1818,
+            "latency_max_ms": 0.1929,
+            "bandwidth_median_mib_s": 12343.78,
+            "bandwidth_p95_mib_s": 11756.01,
+            "bandwidth_median_gib_s": 12.054,
+            "bandwidth_p95_gib_s": 11.48
+          }
+        },
+        "8_blocks": {
+          "n_blocks": 8,
+          "is_pinned": true,
+          "non_blocking_used": true,
+          "roundtrip_integrity_ok": true,
+          "h2d": {
+            "bytes": 18874368,
+            "mib": 18.0,
+            "repeats": 30,
+            "latency_median_ms": 1.3899,
+            "latency_p95_ms": 1.4151,
+            "latency_mean_ms": 1.3928,
+            "latency_min_ms": 1.3754,
+            "latency_max_ms": 1.425,
+            "bandwidth_median_mib_s": 12950.67,
+            "bandwidth_p95_mib_s": 12720.23,
+            "bandwidth_median_gib_s": 12.647,
+            "bandwidth_p95_gib_s": 12.422
+          },
+          "d2h": {
+            "bytes": 18874368,
+            "mib": 18.0,
+            "repeats": 30,
+            "latency_median_ms": 1.3923,
+            "latency_p95_ms": 1.4137,
+            "latency_mean_ms": 1.3955,
+            "latency_min_ms": 1.3875,
+            "latency_max_ms": 1.4308,
+            "bandwidth_median_mib_s": 12928.68,
+            "bandwidth_p95_mib_s": 12732.61,
+            "bandwidth_median_gib_s": 12.626,
+            "bandwidth_p95_gib_s": 12.434
+          }
+        },
+        "16_blocks": {
+          "n_blocks": 16,
+          "is_pinned": true,
+          "non_blocking_used": true,
+          "roundtrip_integrity_ok": true,
+          "h2d": {
+            "bytes": 37748736,
+            "mib": 36.0,
+            "repeats": 30,
+            "latency_median_ms": 2.7228,
+            "latency_p95_ms": 2.7407,
+            "latency_mean_ms": 2.7247,
+            "latency_min_ms": 2.7107,
+            "latency_max_ms": 2.7797,
+            "bandwidth_median_mib_s": 13221.78,
+            "bandwidth_p95_mib_s": 13135.12,
+            "bandwidth_median_gib_s": 12.912,
+            "bandwidth_p95_gib_s": 12.827
+          },
+          "d2h": {
+            "bytes": 37748736,
+            "mib": 36.0,
+            "repeats": 30,
+            "latency_median_ms": 2.7391,
+            "latency_p95_ms": 2.769,
+            "latency_mean_ms": 2.7415,
+            "latency_min_ms": 2.7259,
+            "latency_max_ms": 2.7843,
+            "bandwidth_median_mib_s": 13143.16,
+            "bandwidth_p95_mib_s": 13001.03,
+            "bandwidth_median_gib_s": 12.835,
+            "bandwidth_p95_gib_s": 12.696
+          }
+        },
+        "32_blocks": {
+          "n_blocks": 32,
+          "is_pinned": true,
+          "non_blocking_used": true,
+          "roundtrip_integrity_ok": true,
+          "h2d": {
+            "bytes": 75497472,
+            "mib": 72.0,
+            "repeats": 30,
+            "latency_median_ms": 5.3919,
+            "latency_p95_ms": 5.4383,
+            "latency_mean_ms": 5.4813,
+            "latency_min_ms": 5.3728,
+            "latency_max_ms": 7.9859,
+            "bandwidth_median_mib_s": 13353.24,
+            "bandwidth_p95_mib_s": 13239.52,
+            "bandwidth_median_gib_s": 13.04,
+            "bandwidth_p95_gib_s": 12.929
+          },
+          "d2h": {
+            "bytes": 75497472,
+            "mib": 72.0,
+            "repeats": 30,
+            "latency_median_ms": 5.4993,
+            "latency_p95_ms": 6.0618,
+            "latency_mean_ms": 5.7265,
+            "latency_min_ms": 5.3989,
+            "latency_max_ms": 11.1247,
+            "bandwidth_median_mib_s": 13092.52,
+            "bandwidth_p95_mib_s": 11877.71,
+            "bandwidth_median_gib_s": 12.786,
+            "bandwidth_p95_gib_s": 11.599
+          }
+        }
+      },
+      "pageable_ram": {
+        "1_blocks": {
+          "n_blocks": 1,
+          "is_pinned": false,
+          "non_blocking_used": false,
+          "roundtrip_integrity_ok": true,
+          "h2d": {
+            "bytes": 2359296,
+            "mib": 2.25,
+            "repeats": 30,
+            "latency_median_ms": 0.2567,
+            "latency_p95_ms": 0.27,
+            "latency_mean_ms": 0.2601,
+            "latency_min_ms": 0.2516,
+            "latency_max_ms": 0.3181,
+            "bandwidth_median_mib_s": 8764.04,
+            "bandwidth_p95_mib_s": 8333.21,
+            "bandwidth_median_gib_s": 8.559,
+            "bandwidth_p95_gib_s": 8.138
+          },
+          "d2h": {
+            "bytes": 2359296,
+            "mib": 2.25,
+            "repeats": 30,
+            "latency_median_ms": 0.315,
+            "latency_p95_ms": 0.3663,
+            "latency_mean_ms": 0.325,
+            "latency_min_ms": 0.3108,
+            "latency_max_ms": 0.3941,
+            "bandwidth_median_mib_s": 7142.79,
+            "bandwidth_p95_mib_s": 6143.29,
+            "bandwidth_median_gib_s": 6.975,
+            "bandwidth_p95_gib_s": 5.999
+          }
+        },
+        "8_blocks": {
+          "n_blocks": 8,
+          "is_pinned": false,
+          "non_blocking_used": false,
+          "roundtrip_integrity_ok": true,
+          "h2d": {
+            "bytes": 18874368,
+            "mib": 18.0,
+            "repeats": 30,
+            "latency_median_ms": 4.3518,
+            "latency_p95_ms": 4.7559,
+            "latency_mean_ms": 4.3982,
+            "latency_min_ms": 4.1112,
+            "latency_max_ms": 4.9701,
+            "bandwidth_median_mib_s": 4136.18,
+            "bandwidth_p95_mib_s": 3784.77,
+            "bandwidth_median_gib_s": 4.039,
+            "bandwidth_p95_gib_s": 3.696
+          },
+          "d2h": {
+            "bytes": 18874368,
+            "mib": 18.0,
+            "repeats": 30,
+            "latency_median_ms": 4.5468,
+            "latency_p95_ms": 4.8393,
+            "latency_mean_ms": 4.5835,
+            "latency_min_ms": 4.4322,
+            "latency_max_ms": 5.4525,
+            "bandwidth_median_mib_s": 3958.8,
+            "bandwidth_p95_mib_s": 3719.51,
+            "bandwidth_median_gib_s": 3.866,
+            "bandwidth_p95_gib_s": 3.632
+          }
+        },
+        "16_blocks": {
+          "n_blocks": 16,
+          "is_pinned": false,
+          "non_blocking_used": false,
+          "roundtrip_integrity_ok": true,
+          "h2d": {
+            "bytes": 37748736,
+            "mib": 36.0,
+            "repeats": 30,
+            "latency_median_ms": 9.1248,
+            "latency_p95_ms": 10.6696,
+            "latency_mean_ms": 9.3916,
+            "latency_min_ms": 8.6093,
+            "latency_max_ms": 12.3802,
+            "bandwidth_median_mib_s": 3945.31,
+            "bandwidth_p95_mib_s": 3374.07,
+            "bandwidth_median_gib_s": 3.853,
+            "bandwidth_p95_gib_s": 3.295
+          },
+          "d2h": {
+            "bytes": 37748736,
+            "mib": 36.0,
+            "repeats": 30,
+            "latency_median_ms": 5.6427,
+            "latency_p95_ms": 5.7207,
+            "latency_mean_ms": 5.6513,
+            "latency_min_ms": 5.593,
+            "latency_max_ms": 5.7581,
+            "bandwidth_median_mib_s": 6379.87,
+            "bandwidth_p95_mib_s": 6292.89,
+            "bandwidth_median_gib_s": 6.23,
+            "bandwidth_p95_gib_s": 6.145
+          }
+        },
+        "32_blocks": {
+          "n_blocks": 32,
+          "is_pinned": false,
+          "non_blocking_used": false,
+          "roundtrip_integrity_ok": true,
+          "h2d": {
+            "bytes": 75497472,
+            "mib": 72.0,
+            "repeats": 30,
+            "latency_median_ms": 17.7463,
+            "latency_p95_ms": 19.494,
+            "latency_mean_ms": 17.9363,
+            "latency_min_ms": 17.1289,
+            "latency_max_ms": 19.9672,
+            "bandwidth_median_mib_s": 4057.19,
+            "bandwidth_p95_mib_s": 3693.45,
+            "bandwidth_median_gib_s": 3.962,
+            "bandwidth_p95_gib_s": 3.607
+          },
+          "d2h": {
+            "bytes": 75497472,
+            "mib": 72.0,
+            "repeats": 30,
+            "latency_median_ms": 11.2273,
+            "latency_p95_ms": 11.552,
+            "latency_mean_ms": 11.2107,
+            "latency_min_ms": 10.33,
+            "latency_max_ms": 11.6513,
+            "bandwidth_median_mib_s": 6412.97,
+            "bandwidth_p95_mib_s": 6232.69,
+            "bandwidth_median_gib_s": 6.263,
+            "bandwidth_p95_gib_s": 6.087
+          }
+        }
+      }
+    }
+  },
+  "nvme_ssd": {
+    "cache_dir": "/workspace/ssd_cache_m0",
+    "block_bytes": 2359296,
+    "page_aligned_4k": true,
+    "modes": {
+      "buffered_os_cache": {
+        "1_blocks": {
+          "n_blocks": 1,
+          "integrity_ok": true,
+          "write_with_fsync": {
+            "bytes": 2359296,
+            "mib": 2.25,
+            "repeats": 10,
+            "latency_median_ms": 6.4781,
+            "latency_p95_ms": 7.503,
+            "latency_mean_ms": 6.297,
+            "latency_min_ms": 5.0104,
+            "latency_max_ms": 7.5945,
+            "bandwidth_median_mib_s": 347.32,
+            "bandwidth_p95_mib_s": 299.88,
+            "bandwidth_median_gib_s": 0.339,
+            "bandwidth_p95_gib_s": 0.293
+          },
+          "read": {
+            "bytes": 2359296,
+            "mib": 2.25,
+            "repeats": 10,
+            "latency_median_ms": 0.378,
+            "latency_p95_ms": 0.4548,
+            "latency_mean_ms": 0.3915,
+            "latency_min_ms": 0.3709,
+            "latency_max_ms": 0.5012,
+            "bandwidth_median_mib_s": 5951.97,
+            "bandwidth_p95_mib_s": 4946.75,
+            "bandwidth_median_gib_s": 5.812,
+            "bandwidth_p95_gib_s": 4.831
+          },
+          "write_buffered_no_fsync": {
+            "bytes": 2359296,
+            "mib": 2.25,
+            "repeats": 10,
+            "latency_median_ms": 2.3692,
+            "latency_p95_ms": 2.9126,
+            "latency_mean_ms": 2.4042,
+            "latency_min_ms": 1.9896,
+            "latency_max_ms": 3.2875,
+            "bandwidth_median_mib_s": 949.68,
+            "bandwidth_p95_mib_s": 772.52,
+            "bandwidth_median_gib_s": 0.927,
+            "bandwidth_p95_gib_s": 0.754
+          }
+        },
+        "8_blocks": {
+          "n_blocks": 8,
+          "integrity_ok": true,
+          "write_with_fsync": {
+            "bytes": 18874368,
+            "mib": 18.0,
+            "repeats": 10,
+            "latency_median_ms": 35.2876,
+            "latency_p95_ms": 38.6512,
+            "latency_mean_ms": 35.0501,
+            "latency_min_ms": 28.9787,
+            "latency_max_ms": 40.1035,
+            "bandwidth_median_mib_s": 510.09,
+            "bandwidth_p95_mib_s": 465.7,
+            "bandwidth_median_gib_s": 0.498,
+            "bandwidth_p95_gib_s": 0.455
+          },
+          "read": {
+            "bytes": 18874368,
+            "mib": 18.0,
+            "repeats": 10,
+            "latency_median_ms": 4.9464,
+            "latency_p95_ms": 6.0007,
+            "latency_mean_ms": 5.0666,
+            "latency_min_ms": 4.6198,
+            "latency_max_ms": 6.73,
+            "bandwidth_median_mib_s": 3639.05,
+            "bandwidth_p95_mib_s": 2999.63,
+            "bandwidth_median_gib_s": 3.554,
+            "bandwidth_p95_gib_s": 2.929
+          },
+          "write_buffered_no_fsync": {
+            "bytes": 18874368,
+            "mib": 18.0,
+            "repeats": 10,
+            "latency_median_ms": 20.3438,
+            "latency_p95_ms": 21.8461,
+            "latency_mean_ms": 20.0404,
+            "latency_min_ms": 14.9056,
+            "latency_max_ms": 21.9826,
+            "bandwidth_median_mib_s": 884.79,
+            "bandwidth_p95_mib_s": 823.95,
+            "bandwidth_median_gib_s": 0.864,
+            "bandwidth_p95_gib_s": 0.805
+          }
+        },
+        "16_blocks": {
+          "n_blocks": 16,
+          "integrity_ok": true,
+          "write_with_fsync": {
+            "bytes": 37748736,
+            "mib": 36.0,
+            "repeats": 10,
+            "latency_median_ms": 63.1851,
+            "latency_p95_ms": 66.4956,
+            "latency_mean_ms": 63.0396,
+            "latency_min_ms": 56.0543,
+            "latency_max_ms": 68.1469,
+            "bandwidth_median_mib_s": 569.75,
+            "bandwidth_p95_mib_s": 541.39,
+            "bandwidth_median_gib_s": 0.556,
+            "bandwidth_p95_gib_s": 0.529
+          },
+          "read": {
+            "bytes": 37748736,
+            "mib": 36.0,
+            "repeats": 10,
+            "latency_median_ms": 8.8392,
+            "latency_p95_ms": 10.1389,
+            "latency_mean_ms": 9.0709,
+            "latency_min_ms": 8.6935,
+            "latency_max_ms": 10.637,
+            "bandwidth_median_mib_s": 4072.78,
+            "bandwidth_p95_mib_s": 3550.66,
+            "bandwidth_median_gib_s": 3.977,
+            "bandwidth_p95_gib_s": 3.467
+          },
+          "write_buffered_no_fsync": {
+            "bytes": 37748736,
+            "mib": 36.0,
+            "repeats": 10,
+            "latency_median_ms": 37.3126,
+            "latency_p95_ms": 38.7999,
+            "latency_mean_ms": 36.5406,
+            "latency_min_ms": 29.8078,
+            "latency_max_ms": 38.9789,
+            "bandwidth_median_mib_s": 964.82,
+            "bandwidth_p95_mib_s": 927.84,
+            "bandwidth_median_gib_s": 0.942,
+            "bandwidth_p95_gib_s": 0.906
+          }
+        },
+        "32_blocks": {
+          "n_blocks": 32,
+          "integrity_ok": true,
+          "write_with_fsync": {
+            "bytes": 75497472,
+            "mib": 72.0,
+            "repeats": 10,
+            "latency_median_ms": 128.2729,
+            "latency_p95_ms": 138.728,
+            "latency_mean_ms": 128.2121,
+            "latency_min_ms": 119.3269,
+            "latency_max_ms": 142.9841,
+            "bandwidth_median_mib_s": 561.3,
+            "bandwidth_p95_mib_s": 519.0,
+            "bandwidth_median_gib_s": 0.548,
+            "bandwidth_p95_gib_s": 0.507
+          },
+          "read": {
+            "bytes": 75497472,
+            "mib": 72.0,
+            "repeats": 10,
+            "latency_median_ms": 20.0322,
+            "latency_p95_ms": 21.3234,
+            "latency_mean_ms": 20.1014,
+            "latency_min_ms": 19.1851,
+            "latency_max_ms": 21.9152,
+            "bandwidth_median_mib_s": 3594.22,
+            "bandwidth_p95_mib_s": 3376.58,
+            "bandwidth_median_gib_s": 3.51,
+            "bandwidth_p95_gib_s": 3.297
+          },
+          "write_buffered_no_fsync": {
+            "bytes": 75497472,
+            "mib": 72.0,
+            "repeats": 10,
+            "latency_median_ms": 72.8896,
+            "latency_p95_ms": 75.3175,
+            "latency_mean_ms": 71.7478,
+            "latency_min_ms": 60.0255,
+            "latency_max_ms": 76.4008,
+            "bandwidth_median_mib_s": 987.8,
+            "bandwidth_p95_mib_s": 955.95,
+            "bandwidth_median_gib_s": 0.965,
+            "bandwidth_p95_gib_s": 0.934
+          }
+        }
+      },
+      "posix_fadvise_cold": {
+        "1_blocks": {
+          "n_blocks": 1,
+          "integrity_ok": true,
+          "write_with_fsync": {
+            "bytes": 2359296,
+            "mib": 2.25,
+            "repeats": 10,
+            "latency_median_ms": 5.4746,
+            "latency_p95_ms": 7.2748,
+            "latency_mean_ms": 5.6023,
+            "latency_min_ms": 4.5821,
+            "latency_max_ms": 7.6145,
+            "bandwidth_median_mib_s": 410.99,
+            "bandwidth_p95_mib_s": 309.29,
+            "bandwidth_median_gib_s": 0.401,
+            "bandwidth_p95_gib_s": 0.302
+          },
+          "read": {
+            "bytes": 2359296,
+            "mib": 2.25,
+            "repeats": 10,
+            "latency_median_ms": 1.7927,
+            "latency_p95_ms": 3.5785,
+            "latency_mean_ms": 2.1482,
+            "latency_min_ms": 1.7627,
+            "latency_max_ms": 3.6376,
+            "bandwidth_median_mib_s": 1255.12,
+            "bandwidth_p95_mib_s": 628.75,
+            "bandwidth_median_gib_s": 1.226,
+            "bandwidth_p95_gib_s": 0.614
+          }
+        },
+        "8_blocks": {
+          "n_blocks": 8,
+          "integrity_ok": true,
+          "write_with_fsync": {
+            "bytes": 18874368,
+            "mib": 18.0,
+            "repeats": 10,
+            "latency_median_ms": 32.2561,
+            "latency_p95_ms": 35.6822,
+            "latency_mean_ms": 32.1631,
+            "latency_min_ms": 28.225,
+            "latency_max_ms": 37.4618,
+            "bandwidth_median_mib_s": 558.03,
+            "bandwidth_p95_mib_s": 504.45,
+            "bandwidth_median_gib_s": 0.545,
+            "bandwidth_p95_gib_s": 0.493
+          },
+          "read": {
+            "bytes": 18874368,
+            "mib": 18.0,
+            "repeats": 10,
+            "latency_median_ms": 13.0892,
+            "latency_p95_ms": 13.848,
+            "latency_mean_ms": 12.6674,
+            "latency_min_ms": 10.1379,
+            "latency_max_ms": 14.0326,
+            "bandwidth_median_mib_s": 1375.18,
+            "bandwidth_p95_mib_s": 1299.83,
+            "bandwidth_median_gib_s": 1.343,
+            "bandwidth_p95_gib_s": 1.269
+          }
+        },
+        "16_blocks": {
+          "n_blocks": 16,
+          "integrity_ok": true,
+          "write_with_fsync": {
+            "bytes": 37748736,
+            "mib": 36.0,
+            "repeats": 10,
+            "latency_median_ms": 58.1417,
+            "latency_p95_ms": 63.5753,
+            "latency_mean_ms": 58.9151,
+            "latency_min_ms": 56.4554,
+            "latency_max_ms": 65.7139,
+            "bandwidth_median_mib_s": 619.18,
+            "bandwidth_p95_mib_s": 566.26,
+            "bandwidth_median_gib_s": 0.605,
+            "bandwidth_p95_gib_s": 0.553
+          },
+          "read": {
+            "bytes": 37748736,
+            "mib": 36.0,
+            "repeats": 10,
+            "latency_median_ms": 26.695,
+            "latency_p95_ms": 33.0424,
+            "latency_mean_ms": 27.8128,
+            "latency_min_ms": 24.5296,
+            "latency_max_ms": 35.5468,
+            "bandwidth_median_mib_s": 1348.57,
+            "bandwidth_p95_mib_s": 1089.51,
+            "bandwidth_median_gib_s": 1.317,
+            "bandwidth_p95_gib_s": 1.064
+          }
+        },
+        "32_blocks": {
+          "n_blocks": 32,
+          "integrity_ok": true,
+          "write_with_fsync": {
+            "bytes": 75497472,
+            "mib": 72.0,
+            "repeats": 10,
+            "latency_median_ms": 113.9198,
+            "latency_p95_ms": 118.2273,
+            "latency_mean_ms": 114.2688,
+            "latency_min_ms": 110.8776,
+            "latency_max_ms": 118.8972,
+            "bandwidth_median_mib_s": 632.02,
+            "bandwidth_p95_mib_s": 609.0,
+            "bandwidth_median_gib_s": 0.617,
+            "bandwidth_p95_gib_s": 0.595
+          },
+          "read": {
+            "bytes": 75497472,
+            "mib": 72.0,
+            "repeats": 10,
+            "latency_median_ms": 50.034,
+            "latency_p95_ms": 71.9454,
+            "latency_mean_ms": 53.8627,
+            "latency_min_ms": 47.9222,
+            "latency_max_ms": 84.5859,
+            "bandwidth_median_mib_s": 1439.02,
+            "bandwidth_p95_mib_s": 1000.76,
+            "bandwidth_median_gib_s": 1.405,
+            "bandwidth_p95_gib_s": 0.977
+          }
+        }
+      },
+      "o_direct_cold": {
+        "1_blocks": {
+          "n_blocks": 1,
+          "integrity_ok": true,
+          "write_with_fsync": {
+            "bytes": 2359296,
+            "mib": 2.25,
+            "repeats": 10,
+            "latency_median_ms": 3.0702,
+            "latency_p95_ms": 7.0301,
+            "latency_mean_ms": 3.6985,
+            "latency_min_ms": 2.4576,
+            "latency_max_ms": 8.9173,
+            "bandwidth_median_mib_s": 732.85,
+            "bandwidth_p95_mib_s": 320.05,
+            "bandwidth_median_gib_s": 0.716,
+            "bandwidth_p95_gib_s": 0.313
+          },
+          "read": {
+            "bytes": 2359296,
+            "mib": 2.25,
+            "repeats": 10,
+            "latency_median_ms": 1.4202,
+            "latency_p95_ms": 2.7639,
+            "latency_mean_ms": 1.6802,
+            "latency_min_ms": 1.407,
+            "latency_max_ms": 3.3107,
+            "bandwidth_median_mib_s": 1584.32,
+            "bandwidth_p95_mib_s": 814.05,
+            "bandwidth_median_gib_s": 1.547,
+            "bandwidth_p95_gib_s": 0.795
+          }
+        },
+        "8_blocks": {
+          "n_blocks": 8,
+          "integrity_ok": true,
+          "write_with_fsync": {
+            "bytes": 18874368,
+            "mib": 18.0,
+            "repeats": 10,
+            "latency_median_ms": 13.6859,
+            "latency_p95_ms": 17.0771,
+            "latency_mean_ms": 14.087,
+            "latency_min_ms": 12.2427,
+            "latency_max_ms": 19.0785,
+            "bandwidth_median_mib_s": 1315.23,
+            "bandwidth_p95_mib_s": 1054.04,
+            "bandwidth_median_gib_s": 1.284,
+            "bandwidth_p95_gib_s": 1.029
+          },
+          "read": {
+            "bytes": 18874368,
+            "mib": 18.0,
+            "repeats": 10,
+            "latency_median_ms": 10.4988,
+            "latency_p95_ms": 12.2549,
+            "latency_mean_ms": 10.7378,
+            "latency_min_ms": 10.0139,
+            "latency_max_ms": 13.3237,
+            "bandwidth_median_mib_s": 1714.49,
+            "bandwidth_p95_mib_s": 1468.81,
+            "bandwidth_median_gib_s": 1.674,
+            "bandwidth_p95_gib_s": 1.434
+          }
+        },
+        "16_blocks": {
+          "n_blocks": 16,
+          "integrity_ok": true,
+          "write_with_fsync": {
+            "bytes": 37748736,
+            "mib": 36.0,
+            "repeats": 10,
+            "latency_median_ms": 25.406,
+            "latency_p95_ms": 28.2036,
+            "latency_mean_ms": 25.8794,
+            "latency_min_ms": 24.4448,
+            "latency_max_ms": 29.2515,
+            "bandwidth_median_mib_s": 1416.99,
+            "bandwidth_p95_mib_s": 1276.43,
+            "bandwidth_median_gib_s": 1.384,
+            "bandwidth_p95_gib_s": 1.247
+          },
+          "read": {
+            "bytes": 37748736,
+            "mib": 36.0,
+            "repeats": 10,
+            "latency_median_ms": 20.8058,
+            "latency_p95_ms": 23.2117,
+            "latency_mean_ms": 21.0976,
+            "latency_min_ms": 19.7275,
+            "latency_max_ms": 24.7657,
+            "bandwidth_median_mib_s": 1730.29,
+            "bandwidth_p95_mib_s": 1550.94,
+            "bandwidth_median_gib_s": 1.69,
+            "bandwidth_p95_gib_s": 1.515
+          }
+        },
+        "32_blocks": {
+          "n_blocks": 32,
+          "integrity_ok": true,
+          "write_with_fsync": {
+            "bytes": 75497472,
+            "mib": 72.0,
+            "repeats": 10,
+            "latency_median_ms": 50.5028,
+            "latency_p95_ms": 289.5882,
+            "latency_mean_ms": 94.2669,
+            "latency_min_ms": 47.3644,
+            "latency_max_ms": 480.8013,
+            "bandwidth_median_mib_s": 1425.66,
+            "bandwidth_p95_mib_s": 248.63,
+            "bandwidth_median_gib_s": 1.392,
+            "bandwidth_p95_gib_s": 0.243
+          },
+          "read": {
+            "bytes": 75497472,
+            "mib": 72.0,
+            "repeats": 10,
+            "latency_median_ms": 40.316,
+            "latency_p95_ms": 42.9894,
+            "latency_mean_ms": 40.7113,
+            "latency_min_ms": 39.8937,
+            "latency_max_ms": 44.7964,
+            "bandwidth_median_mib_s": 1785.89,
+            "bandwidth_p95_mib_s": 1674.83,
+            "bandwidth_median_gib_s": 1.744,
+            "bandwidth_p95_gib_s": 1.636
+          }
+        }
+      }
+    },
+    "m2_o_direct_pinned_probe": {
+      "o_direct_into_pinned_tensor_supported": true,
+      "pinned_data_ptr_mod_4096": 0,
+      "integrity_ok": true,
+      "error": null
+    },
+    "page_cache_verification": {
+      "reference_batch": "32_blocks",
+      "buffered_os_cache_read_mib_s": 3594.22,
+      "posix_fadvise_cold_read_mib_s": 1439.02,
+      "o_direct_cold_read_mib_s": 1785.89,
+      "buffered_over_fadvise_ratio": 2.5,
+      "buffered_over_o_direct_ratio": 2.01,
+      "posix_fadvise_strips_cache": true,
+      "o_direct_strips_cache": true,
+      "page_cache_stripping_verified": true,
+      "recommended_cold_io_mode": "posix_fadvise_cold"
+    }
+  },
+  "native_qwen3_8b_baselines": {
+    "model_path": "/models/Qwen3-8B",
+    "dtype": "bfloat16",
+    "seed": 42,
+    "enable_thinking": false,
+    "do_sample": false,
+    "decode_steps": 32,
+    "context_lengths": [
+      8192,
+      32768
+    ],
+    "implementations": {
+      "eager": {
+        "hf_attn_implementation": "eager",
+        "use_gqa_in_sdpa_disabled": false,
+        "load_seconds": 7.23,
+        "logits_to_keep_used": true,
+        "weights_allocated_mib": 15624.61,
+        "weights_reserved_mib": 15770.0,
+        "enable_thinking_sanity_check": {
+          "prompt_len": 25,
+          "status": "ok",
+          "generated_text_preview": "4<|im_end|>\n\n**4**<|im_end|>\n\n**",
+          "contains_think_tag": false
+        },
+        "runs": {
+          "8192": {
+            "status": "ok",
+            "seq_len": 8192,
+            "chunk_size": null,
+            "prefill_ms": 9438.95,
+            "prefill_tok_per_s": 867.9,
+            "prefill_peak_allocated_mib": 37772.73,
+            "prefill_peak_reserved_mib": 49180.0,
+            "post_prefill_allocated_mib": 16776.67,
+            "post_prefill_reserved_mib": 49180.0,
+            "kv_cache": {
+              "present": true,
+              "type": "DynamicCache",
+              "seq_len": 8224,
+              "layer0_k_shape": [
+                1,
+                8,
+                8224,
+                128
+              ],
+              "layer0_k_dtype": "torch.bfloat16"
+            },
+            "decode_steps": 32,
+            "tpot_median_ms": 89.792,
+            "tpot_mean_ms": 89.775,
+            "tpot_p95_ms": 91.518,
+            "tpot_min_ms": 87.835,
+            "tpot_max_ms": 93.454,
+            "decode_tok_per_s_median": 11.14,
+            "decode_peak_allocated_mib": 16912.23,
+            "decode_peak_reserved_mib": 49180.0,
+            "e2e_peak_allocated_mib": 37772.73,
+            "e2e_peak_reserved_mib": 49180.0,
+            "generated_token_ids": [
+              785,
+              3897,
+              1467,
+              17167,
+              315,
+              3070,
+              35673,
+              11504,
+              323,
+              19516,
+              334,
+              14158,
+              11,
+              678,
+              22692,
+              279,
+              1852,
+              10916,
+              17646,
+              7286,
+              13,
+              5692,
+              594,
+              264,
+              3070,
+              1708,
+              323,
+              6358,
+              334,
+              315,
+              279,
+              2213,
+              11
+            ],
+            "generated_text_preview": "The provided text consists of **multiple repeated and identical** sections, all describing the same technical architecture concept. Here's a **summary and analysis** of the content,",
+            "contains_think_tag": false
+          },
+          "32768": {
+            "status": "oom",
+            "seq_len": 32768,
+            "chunk_size": null,
+            "error": "OutOfMemoryError: HIP out of memory. Tried to allocate 64.00 GiB. GPU 0 has a total capacity of 63.98 GiB of which 43.17 GiB is free. Of the allocated memory 18.65 GiB is allocated by PyTorch, and 512.89 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_HIP_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+            "peak_allocated_mib_at_failure": 19489.11,
+            "peak_reserved_mib_at_failure": 20126.0
+          }
+        }
+      },
+      "sdpa": {
+        "hf_attn_implementation": "sdpa",
+        "use_gqa_in_sdpa_disabled": false,
+        "load_seconds": 5.25,
+        "logits_to_keep_used": true,
+        "weights_allocated_mib": 15624.61,
+        "weights_reserved_mib": 15770.0,
+        "enable_thinking_sanity_check": {
+          "prompt_len": 25,
+          "status": "ok",
+          "generated_text_preview": "4<|im_end|>\n\n4<|im_end|>\n\n4<|im_end|>\n\n",
+          "contains_think_tag": false
+        },
+        "runs": {
+          "8192": {
+            "status": "ok",
+            "seq_len": 8192,
+            "chunk_size": null,
+            "prefill_ms": 12164.41,
+            "prefill_tok_per_s": 673.4,
+            "prefill_peak_allocated_mib": 42444.98,
+            "prefill_peak_reserved_mib": 49884.0,
+            "post_prefill_allocated_mib": 16776.67,
+            "post_prefill_reserved_mib": 49884.0,
+            "kv_cache": {
+              "present": true,
+              "type": "DynamicCache",
+              "seq_len": 8224,
+              "layer0_k_shape": [
+                1,
+                8,
+                8224,
+                128
+              ],
+              "layer0_k_dtype": "torch.bfloat16"
+            },
+            "decode_steps": 32,
+            "tpot_median_ms": 137.233,
+            "tpot_mean_ms": 137.269,
+            "tpot_p95_ms": 139.468,
+            "tpot_min_ms": 135.072,
+            "tpot_max_ms": 140.004,
+            "decode_tok_per_s_median": 7.29,
+            "decode_peak_allocated_mib": 17231.99,
+            "decode_peak_reserved_mib": 49884.0,
+            "e2e_peak_allocated_mib": 42444.98,
+            "e2e_peak_reserved_mib": 49884.0,
+            "generated_token_ids": [
+              785,
+              3897,
+              1467,
+              17167,
+              315,
+              3070,
+              35673,
+              11504,
+              334,
+              323,
+              3070,
+              1713,
+              938,
+              334,
+              14158,
+              11,
+              1817,
+              22692,
+              264,
+              3070,
+              49335,
+              291,
+              1376,
+              19083,
+              6500,
+              334,
+              17646,
+              13,
+              576,
+              2213,
+              374,
+              58077,
+              323
+            ],
+            "generated_text_preview": "The provided text consists of **multiple repeated** and **identical** sections, each describing a **tiered key-value cache** architecture. The content is repetitive and",
+            "contains_think_tag": false
+          },
+          "32768": {
+            "status": "oom",
+            "seq_len": 32768,
+            "chunk_size": null,
+            "error": "OutOfMemoryError: HIP out of memory. Tried to allocate 128.00 GiB. GPU 0 has a total capacity of 63.98 GiB of which 38.63 GiB is free. Of the allocated memory 22.90 GiB is allocated by PyTorch, and 804.89 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_HIP_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+            "peak_allocated_mib_at_failure": 23961.11,
+            "peak_reserved_mib_at_failure": 24306.0
+          }
+        }
+      },
+      "sdpa_repeat_kv": {
+        "hf_attn_implementation": "sdpa",
+        "use_gqa_in_sdpa_disabled": true,
+        "load_seconds": 5.26,
+        "logits_to_keep_used": true,
+        "weights_allocated_mib": 15624.61,
+        "weights_reserved_mib": 15770.0,
+        "enable_thinking_sanity_check": {
+          "prompt_len": 25,
+          "status": "ok",
+          "generated_text_preview": "4<|im_end|>\n\n4<|im_end|>\n\n4<|im_end|>\n\n",
+          "contains_think_tag": false
+        },
+        "runs": {
+          "8192": {
+            "status": "ok",
+            "seq_len": 8192,
+            "chunk_size": null,
+            "prefill_ms": 2144.12,
+            "prefill_tok_per_s": 3820.7,
+            "prefill_peak_allocated_mib": 17612.73,
+            "prefill_peak_reserved_mib": 17884.0,
+            "post_prefill_allocated_mib": 16776.67,
+            "post_prefill_reserved_mib": 17884.0,
+            "kv_cache": {
+              "present": true,
+              "type": "DynamicCache",
+              "seq_len": 8224,
+              "layer0_k_shape": [
+                1,
+                8,
+                8224,
+                128
+              ],
+              "layer0_k_dtype": "torch.bfloat16"
+            },
+            "decode_steps": 32,
+            "tpot_median_ms": 92.486,
+            "tpot_mean_ms": 92.277,
+            "tpot_p95_ms": 93.75,
+            "tpot_min_ms": 90.712,
+            "tpot_max_ms": 94.737,
+            "decode_tok_per_s_median": 10.81,
+            "decode_peak_allocated_mib": 16909.71,
+            "decode_peak_reserved_mib": 17884.0,
+            "e2e_peak_allocated_mib": 17612.73,
+            "e2e_peak_reserved_mib": 17884.0,
+            "generated_token_ids": [
+              785,
+              3897,
+              1467,
+              17167,
+              315,
+              3070,
+              35673,
+              11504,
+              334,
+              323,
+              3070,
+              1713,
+              938,
+              334,
+              14158,
+              11,
+              1817,
+              22692,
+              264,
+              3070,
+              49335,
+              291,
+              1376,
+              19083,
+              6500,
+              17646,
+              334,
+              1483,
+              304,
+              42578,
+              4119,
+              13,
+              576
+            ],
+            "generated_text_preview": "The provided text consists of **multiple repeated** and **identical** sections, each describing a **tiered key-value cache architecture** used in transformer models. The",
+            "contains_think_tag": false
+          },
+          "32768": {
+            "status": "ok",
+            "seq_len": 32768,
+            "chunk_size": null,
+            "prefill_ms": 10517.63,
+            "prefill_tok_per_s": 3115.5,
+            "prefill_peak_allocated_mib": 23577.11,
+            "prefill_peak_reserved_mib": 24306.0,
+            "post_prefill_allocated_mib": 20232.86,
+            "post_prefill_reserved_mib": 24306.0,
+            "kv_cache": {
+              "present": true,
+              "type": "DynamicCache",
+              "seq_len": 32800,
+              "layer0_k_shape": [
+                1,
+                8,
+                32800,
+                128
+              ],
+              "layer0_k_dtype": "torch.bfloat16"
+            },
+            "decode_steps": 32,
+            "tpot_median_ms": 245.833,
+            "tpot_mean_ms": 245.535,
+            "tpot_p95_ms": 247.778,
+            "tpot_min_ms": 241.515,
+            "tpot_max_ms": 249.32,
+            "decode_tok_per_s_median": 4.07,
+            "decode_peak_allocated_mib": 20749.9,
+            "decode_peak_reserved_mib": 24306.0,
+            "e2e_peak_allocated_mib": 23577.11,
+            "e2e_peak_reserved_mib": 24306.0,
+            "generated_token_ids": [
+              785,
+              3897,
+              1467,
+              17167,
+              315,
+              3070,
+              35673,
+              11504,
+              323,
+              19516,
+              334,
+              5785,
+              10010,
+              11,
+              678,
+              22692,
+              264,
+              3070,
+              49335,
+              291,
+              1376,
+              19083,
+              6500,
+              17646,
+              334,
+              1483,
+              304,
+              42578,
+              4119,
+              13,
+              576,
+              53415,
+              13230
+            ],
+            "generated_text_preview": "The provided text consists of **multiple repeated and identical** reference blocks, all describing a **tiered key-value cache architecture** used in transformer models. The repetition suggests",
+            "contains_think_tag": false
+          }
+        }
+      }
+    },
+    "comparisons_8192": {
+      "eager_vs_sdpa": {
+        "total_compared_tokens": 33,
+        "exact_token_matches": 8,
+        "match_rate": 0.2424,
+        "first_mismatch_step": 8
+      },
+      "eager_vs_sdpa_repeat_kv": {
+        "total_compared_tokens": 33,
+        "exact_token_matches": 8,
+        "match_rate": 0.2424,
+        "first_mismatch_step": 8
+      },
+      "sdpa_vs_sdpa_repeat_kv": {
+        "total_compared_tokens": 33,
+        "exact_token_matches": 25,
+        "match_rate": 0.7576,
+        "first_mismatch_step": 25
+      }
+    }
+  }
+}

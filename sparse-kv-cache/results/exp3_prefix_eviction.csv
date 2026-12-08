@@ -1,0 +1,5 @@
+regime_name,hbm_max_blocks,ram_max_blocks,eviction_policy,session_total_ms_med,reuse_mean_hbm_ret_med,reuse_mean_ram_only_ret_med,reuse_mean_hbm_or_ram_ret_med,reuse_cum_ssd_to_ram_mib_med,reuse_cum_h2d_mib_med,reuse_cum_swap_total_mib_med,mean_fact_recall
+regime_a_fit_prefix,640,416,lru,69867.66,0.5002,0.4021,0.9023,1840.5,9765.0,11605.5,0.0
+regime_a_fit_prefix,640,416,ref_lru,75757.68,0.5244,0.4041,0.9285,5393.25,13450.5,18843.75,0.0
+regime_b_80pct_strict,640,288,lru,72992.73,0.5002,0.2771,0.7773,3881.25,9807.75,13689.0,0.0
+regime_b_80pct_strict,640,288,ref_lru,86166.75,0.5244,0.2791,0.8035,7627.5,13569.75,21197.25,0.0

@@ -1,0 +1,32 @@
+model_path: /models/Qwen3-8B
+dtype: bfloat16
+seed: 42
+enable_thinking: false
+do_sample: false
+
+kv_spec:
+  num_layers: 36
+  num_attention_heads: 32
+  num_kv_heads: 8
+  head_dim: 128
+  block_size: 16
+  dtype: bfloat16
+
+test_cases:
+  short_512:
+    seq_len: 512
+    decode_steps: 64
+    hbm_max_blocks: 64
+  short_505_partial_tail:
+    seq_len: 505
+    decode_steps: 64
+    hbm_max_blocks: 64
+  long_8k:
+    seq_len: 8192
+    decode_steps: 64
+    hbm_max_blocks: 544
+
+outputs:
+  alignment_json: /workspace/results/m1_alignment.json
+  m1_figure: /workspace/results/figures/m1_alignment_comparison.png
+  m0_figure: /workspace/results/figures/m0_hardware_and_baselines.png

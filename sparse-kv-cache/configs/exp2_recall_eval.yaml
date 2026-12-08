@@ -1,0 +1,253 @@
+model_path: /models/Qwen3-8B
+dtype: bfloat16
+seed: 42
+enable_thinking: false
+do_sample: false
+ssd_io_mode: o_direct_cold
+
+kv_spec:
+  num_layers: 36
+  num_attention_heads: 32
+  num_kv_heads: 8
+  head_dim: 128
+  block_size: 16
+  dtype: bfloat16
+
+num_samples: 5
+sample0_timing_repeats: 3
+decode_steps: 120
+
+contexts:
+  - label: "16k"
+    seq_len: 16384
+    full_hbm: 1104
+    ram_40pct: 410
+    configs:
+      - name: "full_100pct"
+        method: "full"
+        ratio: 1.0
+        hbm_max_blocks: 1104
+        ram_max_blocks: 0
+        use_ssd: false
+        policy_opts:
+          selection_policy: full
+          adaptive_full_fallback: false
+      - name: "sw_6.25pct"
+        method: "sliding_window"
+        ratio: 0.0625
+        hbm_max_blocks: 64
+        ram_max_blocks: 410
+        use_ssd: true
+        policy_opts:
+          selection_policy: sliding_window
+          sink_blocks: 4
+          recent_window_blocks: 59
+          k_budget: 64
+      - name: "sw_12.5pct"
+        method: "sliding_window"
+        ratio: 0.125
+        hbm_max_blocks: 128
+        ram_max_blocks: 410
+        use_ssd: true
+        policy_opts:
+          selection_policy: sliding_window
+          sink_blocks: 4
+          recent_window_blocks: 123
+          k_budget: 128
+      - name: "sw_25pct"
+        method: "sliding_window"
+        ratio: 0.25
+        hbm_max_blocks: 256
+        ram_max_blocks: 410
+        use_ssd: true
+        policy_opts:
+          selection_policy: sliding_window
+          sink_blocks: 4
+          recent_window_blocks: 251
+          k_budget: 256
+      - name: "dyn_l0_k6.25_hbm6.25"
+        method: "dynamic_layer0"
+        ratio: 0.0625
+        hbm_max_blocks: 64
+        ram_max_blocks: 410
+        use_ssd: true
+        policy_opts:
+          selection_policy: dynamic_layer0
+          sink_blocks: 4
+          recent_window_blocks: 16
+          k_budget: 64
+      - name: "dyn_l0_k6.25_hbm12.5"
+        method: "dynamic_layer0"
+        ratio: 0.0625
+        hbm_max_blocks: 128
+        ram_max_blocks: 410
+        use_ssd: true
+        policy_opts:
+          selection_policy: dynamic_layer0
+          sink_blocks: 4
+          recent_window_blocks: 16
+          k_budget: 64
+      - name: "dyn_l0_k12.5_hbm12.5"
+        method: "dynamic_layer0"
+        ratio: 0.125
+        hbm_max_blocks: 128
+        ram_max_blocks: 410
+        use_ssd: true
+        policy_opts:
+          selection_policy: dynamic_layer0
+          sink_blocks: 4
+          recent_window_blocks: 16
+          k_budget: 128
+      - name: "dyn_l0_k12.5_hbm25"
+        method: "dynamic_layer0"
+        ratio: 0.125
+        hbm_max_blocks: 256
+        ram_max_blocks: 410
+        use_ssd: true
+        policy_opts:
+          selection_policy: dynamic_layer0
+          sink_blocks: 4
+          recent_window_blocks: 16
+          k_budget: 128
+      - name: "dyn_l0_k25_hbm25"
+        method: "dynamic_layer0"
+        ratio: 0.25
+        hbm_max_blocks: 256
+        ram_max_blocks: 410
+        use_ssd: true
+        policy_opts:
+          selection_policy: dynamic_layer0
+          sink_blocks: 4
+          recent_window_blocks: 16
+          k_budget: 256
+      - name: "hybrid_first2_k12.5"
+        method: "hybrid_dense_first_k"
+        ratio: 0.125
+        hbm_max_blocks: 256
+        ram_max_blocks: 410
+        use_ssd: true
+        policy_opts:
+          selection_policy: hybrid_dense_first_k
+          dense_first_k_layers: 2
+          sink_blocks: 4
+          recent_window_blocks: 16
+          k_budget: 128
+
+  - label: "32k"
+    seq_len: 32768
+    full_hbm: 2128
+    ram_40pct: 820
+    configs:
+      - name: "full_100pct"
+        method: "full"
+        ratio: 1.0
+        hbm_max_blocks: 2128
+        ram_max_blocks: 0
+        use_ssd: false
+        policy_opts:
+          selection_policy: full
+          adaptive_full_fallback: false
+      - name: "sw_6.25pct"
+        method: "sliding_window"
+        ratio: 0.0625
+        hbm_max_blocks: 128
+        ram_max_blocks: 820
+        use_ssd: true
+        policy_opts:
+          selection_policy: sliding_window
+          sink_blocks: 4
+          recent_window_blocks: 123
+          k_budget: 128
+      - name: "sw_12.5pct"
+        method: "sliding_window"
+        ratio: 0.125
+        hbm_max_blocks: 256
+        ram_max_blocks: 820
+        use_ssd: true
+        policy_opts:
+          selection_policy: sliding_window
+          sink_blocks: 4
+          recent_window_blocks: 251
+          k_budget: 256
+      - name: "sw_25pct"
+        method: "sliding_window"
+        ratio: 0.25
+        hbm_max_blocks: 512
+        ram_max_blocks: 820
+        use_ssd: true
+        policy_opts:
+          selection_policy: sliding_window
+          sink_blocks: 4
+          recent_window_blocks: 507
+          k_budget: 512
+      - name: "dyn_l0_k6.25_hbm6.25"
+        method: "dynamic_layer0"
+        ratio: 0.0625
+        hbm_max_blocks: 128
+        ram_max_blocks: 820
+        use_ssd: true
+        policy_opts:
+          selection_policy: dynamic_layer0
+          sink_blocks: 4
+          recent_window_blocks: 16
+          k_budget: 128
+      - name: "dyn_l0_k6.25_hbm12.5"
+        method: "dynamic_layer0"
+        ratio: 0.0625
+        hbm_max_blocks: 256
+        ram_max_blocks: 820
+        use_ssd: true
+        policy_opts:
+          selection_policy: dynamic_layer0
+          sink_blocks: 4
+          recent_window_blocks: 16
+          k_budget: 128
+      - name: "dyn_l0_k12.5_hbm12.5"
+        method: "dynamic_layer0"
+        ratio: 0.125
+        hbm_max_blocks: 256
+        ram_max_blocks: 820
+        use_ssd: true
+        policy_opts:
+          selection_policy: dynamic_layer0
+          sink_blocks: 4
+          recent_window_blocks: 16
+          k_budget: 256
+      - name: "dyn_l0_k12.5_hbm25"
+        method: "dynamic_layer0"
+        ratio: 0.125
+        hbm_max_blocks: 512
+        ram_max_blocks: 820
+        use_ssd: true
+        policy_opts:
+          selection_policy: dynamic_layer0
+          sink_blocks: 4
+          recent_window_blocks: 16
+          k_budget: 256
+      - name: "dyn_l0_k25_hbm25"
+        method: "dynamic_layer0"
+        ratio: 0.25
+        hbm_max_blocks: 512
+        ram_max_blocks: 820
+        use_ssd: true
+        policy_opts:
+          selection_policy: dynamic_layer0
+          sink_blocks: 4
+          recent_window_blocks: 16
+          k_budget: 512
+      - name: "hybrid_first2_k12.5"
+        method: "hybrid_dense_first_k"
+        ratio: 0.125
+        hbm_max_blocks: 512
+        ram_max_blocks: 820
+        use_ssd: true
+        policy_opts:
+          selection_policy: hybrid_dense_first_k
+          dense_first_k_layers: 2
+          sink_blocks: 4
+          recent_window_blocks: 16
+          k_budget: 256
+
+outputs:
+  json_path: /workspace/results/exp2_recall_eval.json
+  csv_path: /workspace/results/exp2_recall_eval.csv

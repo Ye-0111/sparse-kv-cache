@@ -1,0 +1,110 @@
+model_path: /models/Qwen3-8B
+dtype: bfloat16
+seed: 42
+enable_thinking: false
+do_sample: false
+num_repeats: 3
+recall_num_samples: 5
+recall_decode_steps: 120
+
+base_kv_spec:
+  num_layers: 36
+  num_attention_heads: 32
+  num_kv_heads: 8
+  head_dim: 128
+  dtype: bfloat16
+
+ablation_a_block_size:
+  seq_len: 32768
+  timing_decode_steps: 64
+  ssd_io_mode: o_direct_cold
+  cases:
+    - name: "bs16"
+      block_size: 16
+      hbm_max_blocks: 512
+      ram_max_blocks: 820
+      k_budget: 256
+      sink_blocks: 4
+      recent_window_blocks: 28
+    - name: "bs32"
+      block_size: 32
+      hbm_max_blocks: 256
+      ram_max_blocks: 410
+      k_budget: 128
+      sink_blocks: 2
+      recent_window_blocks: 14
+    - name: "bs64"
+      block_size: 64
+      hbm_max_blocks: 128
+      ram_max_blocks: 205
+      k_budget: 64
+      sink_blocks: 1
+      recent_window_blocks: 7
+
+ablation_b_selection_variants:
+  ctx_16k:
+    seq_len: 16384
+    timing_decode_steps: 48
+    hbm_max_blocks: 256
+    ram_max_blocks: 800
+    k_budget: 128
+    sink_blocks: 4
+    recent_window_blocks: 16
+  ctx_32k:
+    seq_len: 32768
+    timing_decode_steps: 32
+    hbm_max_blocks: 512
+    ram_max_blocks: 1600
+    k_budget: 256
+    sink_blocks: 4
+    recent_window_blocks: 16
+  variants:
+    - name: "dynamic_layer0"
+      policy_opts:
+        selection_policy: dynamic_layer0
+    - name: "hybrid_dense_first_2"
+      policy_opts:
+        selection_policy: hybrid_dense_first_k
+        dense_first_k_layers: 2
+    - name: "dynamic_per_layer"
+      policy_opts:
+        selection_policy: dynamic_per_layer
+
+ablation_c_cold_media:
+  seq_len: 16384
+  decode_steps: 64
+  hbm_max_blocks: 256
+  k_budget: 128
+  sink_blocks: 4
+  recent_window_blocks: 16
+  selection_policy: dynamic_layer0
+  cases:
+    - name: "0pct_ssd_all_ram"
+      ssd_target_ratio: 0.0
+      ram_max_blocks: 800
+      use_ssd: false
+      ssd_io_mode: o_direct_cold
+    - name: "30pct_ssd_cold"
+      ssd_target_ratio: 0.3
+      ram_max_blocks: 538
+      use_ssd: true
+      ssd_io_mode: o_direct_cold
+    - name: "60pct_ssd_cold"
+      ssd_target_ratio: 0.6
+      ram_max_blocks: 307
+      use_ssd: true
+      ssd_io_mode: o_direct_cold
+    - name: "90pct_ssd_cold"
+      ssd_target_ratio: 0.9
+      ram_max_blocks: 76
+      use_ssd: true
+      ssd_io_mode: o_direct_cold
+    - name: "60pct_ssd_buffered_cache"
+      ssd_target_ratio: 0.6
+      ram_max_blocks: 307
+      use_ssd: true
+      ssd_io_mode: buffered_os_cache
+
+outputs:
+  json_path: /workspace/results/exp4_ablation.json
+  csv_path: /workspace/results/exp4_ablation.csv

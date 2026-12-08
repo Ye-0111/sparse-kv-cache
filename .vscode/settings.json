@@ -1,0 +1,10 @@
+{
+  "terminal.integrated.env.linux": {
+    "HTTP_PROXY": "http://127.0.0.1:29173",
+    "HTTPS_PROXY": "http://127.0.0.1:29173",
+    "http_proxy": "http://127.0.0.1:29173",
+    "https_proxy": "http://127.0.0.1:29173",
+    "NO_PROXY": "localhost,127.0.0.1",
+    "no_proxy": "localhost,127.0.0.1"
+  }
+}

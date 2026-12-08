@@ -1,0 +1,46 @@
+model_path: /models/Qwen3-8B
+dtype: bfloat16
+seed: 42
+enable_thinking: false
+do_sample: false
+
+baseline_context_lengths:
+  - 8192
+  - 32768
+decode_steps: 32
+attn_implementations:
+  - eager
+  - sdpa
+  - sdpa_repeat_kv
+
+kv_spec:
+  block_size: 16
+  num_layers: 36
+  num_kv_heads: 8
+  head_dim: 128
+
+pcie_bench:
+  batch_blocks:
+    - 1
+    - 8
+    - 16
+    - 32
+  warmup: 5
+  repeats: 30
+
+ssd_bench:
+  cache_dir: /workspace/ssd_cache_m0
+  batch_blocks:
+    - 1
+    - 8
+    - 16
+    - 32
+  repeats: 10
+  io_modes:
+    - buffered_os_cache
+    - posix_fadvise_cold
+    - o_direct_cold
+
+outputs:
+  env_report: /workspace/results/m0_env_report.json
+  microbench: /workspace/results/m0_microbench.json

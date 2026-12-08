@@ -1,0 +1,4511 @@
+{
+  "timestamp": "2026-12-06T21:22:36",
+  "model_path": "/models/Qwen3-8B",
+  "dtype": "bfloat16",
+  "seed": 42,
+  "enable_thinking": false,
+  "do_sample": false,
+  "num_repeats": 3,
+  "ssd_io_mode": "o_direct_cold",
+  "streaming_alignment_vs_full_32k": {
+    "50pct": {
+      "matches": 17,
+      "total": 17,
+      "exact_match": true
+    },
+    "25pct": {
+      "matches": 17,
+      "total": 17,
+      "exact_match": true
+    },
+    "12.5pct": {
+      "matches": 17,
+      "total": 17,
+      "exact_match": true
+    }
+  },
+  "records": [
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "native",
+      "quota_ratio": 1.0,
+      "hbm_max_blocks": 2080,
+      "ram_max_blocks": 0,
+      "method": "native_hf",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 23577.11,
+          "min": 23577.11,
+          "max": 23577.11
+        },
+        "prefill_peak_reserved": {
+          "median": 24306.0,
+          "min": 24306.0,
+          "max": 24306.0
+        },
+        "switch_peak_allocated": {
+          "median": 20232.86,
+          "min": 20232.86,
+          "max": 20232.86
+        },
+        "switch_peak_reserved": {
+          "median": 24306.0,
+          "min": 24306.0,
+          "max": 24306.0
+        },
+        "post_switch_allocated": {
+          "median": 20232.86,
+          "min": 20232.86,
+          "max": 20232.86
+        },
+        "decode_peak_allocated": {
+          "median": 20749.9,
+          "min": 20749.9,
+          "max": 20749.9
+        },
+        "decode_peak_reserved": {
+          "median": 24306.0,
+          "min": 24306.0,
+          "max": 24306.0
+        },
+        "e2e_peak_allocated": {
+          "median": 23577.11,
+          "min": 23577.11,
+          "max": 23577.11
+        },
+        "e2e_peak_reserved": {
+          "median": 24306.0,
+          "min": 24306.0,
+          "max": 24306.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 246.874,
+          "min": 246.634,
+          "max": 247.568
+        },
+        "p95": {
+          "median": 249.626,
+          "min": 248.348,
+          "max": 249.983
+        },
+        "p99": null
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 10465.6,
+          "min": 10426.52,
+          "max": 10474.94
+        },
+        "archive_switch_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "e2e_total_ms": {
+          "median": 18589.3,
+          "min": 18556.65,
+          "max": 18642.8
+        },
+        "t_select_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 246.874,
+          "min": 246.634,
+          "max": 247.568
+        },
+        "t_sync_wait_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 0,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "100pct",
+      "quota_ratio": 1.0,
+      "hbm_max_blocks": 2080,
+      "ram_max_blocks": 0,
+      "method": "proto_full",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 24549.61,
+          "min": 24549.61,
+          "max": 24549.61
+        },
+        "prefill_peak_reserved": {
+          "median": 26170.0,
+          "min": 26170.0,
+          "max": 26170.0
+        },
+        "switch_peak_allocated": {
+          "median": 20309.9,
+          "min": 20309.9,
+          "max": 20309.9
+        },
+        "switch_peak_reserved": {
+          "median": 26170.0,
+          "min": 26170.0,
+          "max": 26170.0
+        },
+        "post_switch_allocated": {
+          "median": 20309.9,
+          "min": 20309.9,
+          "max": 20309.9
+        },
+        "decode_peak_allocated": {
+          "median": 20949.86,
+          "min": 20949.86,
+          "max": 20949.86
+        },
+        "decode_peak_reserved": {
+          "median": 26170.0,
+          "min": 26170.0,
+          "max": 26170.0
+        },
+        "e2e_peak_allocated": {
+          "median": 24549.61,
+          "min": 24549.61,
+          "max": 24549.61
+        },
+        "e2e_peak_reserved": {
+          "median": 26170.0,
+          "min": 26170.0,
+          "max": 26170.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 282.296,
+          "min": 282.152,
+          "max": 466.175
+        },
+        "p95": {
+          "median": 285.75,
+          "min": 284.849,
+          "max": 471.331
+        },
+        "p99": {
+          "median": 292.625,
+          "min": 285.119,
+          "max": 474.243
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 10739.507,
+          "min": 10658.834,
+          "max": 10851.561
+        },
+        "archive_switch_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "e2e_total_ms": {
+          "median": 19811.83,
+          "min": 19724.94,
+          "max": 25490.86
+        },
+        "t_select_med": {
+          "median": 0.062,
+          "min": 0.061,
+          "max": 0.062
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 274.667,
+          "min": 274.578,
+          "max": 458.241
+        },
+        "t_sync_wait_med": {
+          "median": 0.189,
+          "min": 0.184,
+          "max": 0.19
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 0,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "100pct",
+      "quota_ratio": 1.0,
+      "hbm_max_blocks": 2080,
+      "ram_max_blocks": 0,
+      "method": "sliding_window",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 24549.61,
+          "min": 24549.61,
+          "max": 24549.61
+        },
+        "prefill_peak_reserved": {
+          "median": 26170.0,
+          "min": 26170.0,
+          "max": 26170.0
+        },
+        "switch_peak_allocated": {
+          "median": 20309.9,
+          "min": 20309.9,
+          "max": 20309.9
+        },
+        "switch_peak_reserved": {
+          "median": 26170.0,
+          "min": 26170.0,
+          "max": 26170.0
+        },
+        "post_switch_allocated": {
+          "median": 20309.9,
+          "min": 20309.9,
+          "max": 20309.9
+        },
+        "decode_peak_allocated": {
+          "median": 20949.86,
+          "min": 20949.86,
+          "max": 20949.86
+        },
+        "decode_peak_reserved": {
+          "median": 26170.0,
+          "min": 26170.0,
+          "max": 26170.0
+        },
+        "e2e_peak_allocated": {
+          "median": 24549.61,
+          "min": 24549.61,
+          "max": 24549.61
+        },
+        "e2e_peak_reserved": {
+          "median": 26170.0,
+          "min": 26170.0,
+          "max": 26170.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 380.753,
+          "min": 346.122,
+          "max": 400.227
+        },
+        "p95": {
+          "median": 404.685,
+          "min": 385.556,
+          "max": 460.707
+        },
+        "p99": {
+          "median": 409.925,
+          "min": 386.407,
+          "max": 462.274
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 14370.775,
+          "min": 10631.138,
+          "max": 15347.752
+        },
+        "archive_switch_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "e2e_total_ms": {
+          "median": 27180.77,
+          "min": 22154.44,
+          "max": 27586.96
+        },
+        "t_select_med": {
+          "median": 0.061,
+          "min": 0.06,
+          "max": 0.061
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 373.294,
+          "min": 338.555,
+          "max": 392.445
+        },
+        "t_sync_wait_med": {
+          "median": 0.183,
+          "min": 0.179,
+          "max": 0.184
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 0,
+      "fallback_full_steps": 32
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "100pct",
+      "quota_ratio": 1.0,
+      "hbm_max_blocks": 2080,
+      "ram_max_blocks": 0,
+      "method": "dynamic_layer0_k100",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 24550.61,
+          "min": 24550.61,
+          "max": 24550.61
+        },
+        "prefill_peak_reserved": {
+          "median": 26170.0,
+          "min": 26170.0,
+          "max": 26170.0
+        },
+        "switch_peak_allocated": {
+          "median": 20318.4,
+          "min": 20318.4,
+          "max": 20318.4
+        },
+        "switch_peak_reserved": {
+          "median": 26170.0,
+          "min": 26170.0,
+          "max": 26170.0
+        },
+        "post_switch_allocated": {
+          "median": 20318.4,
+          "min": 20318.4,
+          "max": 20318.4
+        },
+        "decode_peak_allocated": {
+          "median": 20958.36,
+          "min": 20958.36,
+          "max": 20958.36
+        },
+        "decode_peak_reserved": {
+          "median": 26170.0,
+          "min": 26170.0,
+          "max": 26170.0
+        },
+        "e2e_peak_allocated": {
+          "median": 24550.61,
+          "min": 24550.61,
+          "max": 24550.61
+        },
+        "e2e_peak_reserved": {
+          "median": 26170.0,
+          "min": 26170.0,
+          "max": 26170.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 413.517,
+          "min": 403.856,
+          "max": 420.893
+        },
+        "p95": {
+          "median": 428.772,
+          "min": 425.385,
+          "max": 439.135
+        },
+        "p99": {
+          "median": 440.075,
+          "min": 426.101,
+          "max": 448.387
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 10669.727,
+          "min": 10649.487,
+          "max": 14851.552
+        },
+        "archive_switch_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "e2e_total_ms": {
+          "median": 23469.81,
+          "min": 23165.77,
+          "max": 28256.7
+        },
+        "t_select_med": {
+          "median": 0.059,
+          "min": 0.058,
+          "max": 0.06
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 406.129,
+          "min": 396.658,
+          "max": 413.171
+        },
+        "t_sync_wait_med": {
+          "median": 0.184,
+          "min": 0.183,
+          "max": 0.19
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 0,
+      "fallback_full_steps": 32
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "100pct",
+      "quota_ratio": 1.0,
+      "hbm_max_blocks": 2080,
+      "ram_max_blocks": 0,
+      "method": "dynamic_layer0_k50",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 24550.61,
+          "min": 24550.61,
+          "max": 24550.61
+        },
+        "prefill_peak_reserved": {
+          "median": 26170.0,
+          "min": 26170.0,
+          "max": 26170.0
+        },
+        "switch_peak_allocated": {
+          "median": 20318.4,
+          "min": 20318.4,
+          "max": 20318.4
+        },
+        "switch_peak_reserved": {
+          "median": 26170.0,
+          "min": 26170.0,
+          "max": 26170.0
+        },
+        "post_switch_allocated": {
+          "median": 20318.4,
+          "min": 20318.4,
+          "max": 20318.4
+        },
+        "decode_peak_allocated": {
+          "median": 20958.36,
+          "min": 20958.36,
+          "max": 20958.36
+        },
+        "decode_peak_reserved": {
+          "median": 26170.0,
+          "min": 26170.0,
+          "max": 26170.0
+        },
+        "e2e_peak_allocated": {
+          "median": 24550.61,
+          "min": 24550.61,
+          "max": 24550.61
+        },
+        "e2e_peak_reserved": {
+          "median": 26170.0,
+          "min": 26170.0,
+          "max": 26170.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 416.603,
+          "min": 409.413,
+          "max": 462.553
+        },
+        "p95": {
+          "median": 421.854,
+          "min": 417.395,
+          "max": 467.959
+        },
+        "p99": {
+          "median": 423.377,
+          "min": 418.14,
+          "max": 468.571
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 14602.166,
+          "min": 10658.036,
+          "max": 14660.171
+        },
+        "archive_switch_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "e2e_total_ms": {
+          "median": 27824.76,
+          "min": 24329.94,
+          "max": 28069.53
+        },
+        "t_select_med": {
+          "median": 0.061,
+          "min": 0.06,
+          "max": 0.062
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 408.41,
+          "min": 402.063,
+          "max": 454.975
+        },
+        "t_sync_wait_med": {
+          "median": 0.183,
+          "min": 0.18,
+          "max": 0.184
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 0,
+      "fallback_full_steps": 32
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "50pct",
+      "quota_ratio": 0.5,
+      "hbm_max_blocks": 1024,
+      "ram_max_blocks": 820,
+      "method": "proto_full",
+      "status": "capacity_exceeded",
+      "num_repeats": 0,
+      "valid_steps": 0,
+      "error": "seq_len=32768 needs 2048 blocks > hbm_max_blocks=1024"
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "50pct",
+      "quota_ratio": 0.5,
+      "hbm_max_blocks": 1024,
+      "ram_max_blocks": 820,
+      "method": "proto_full_streaming",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 16,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 26653.61,
+          "min": 26653.61,
+          "max": 26653.61
+        },
+        "prefill_peak_reserved": {
+          "median": 27634.0,
+          "min": 27634.0,
+          "max": 27634.0
+        },
+        "switch_peak_allocated": {
+          "median": 22541.9,
+          "min": 22541.9,
+          "max": 22541.9
+        },
+        "switch_peak_reserved": {
+          "median": 27634.0,
+          "min": 27634.0,
+          "max": 27634.0
+        },
+        "post_switch_allocated": {
+          "median": 17933.9,
+          "min": 17933.9,
+          "max": 17933.9
+        },
+        "decode_peak_allocated": {
+          "median": 18589.56,
+          "min": 18589.56,
+          "max": 18589.56
+        },
+        "decode_peak_reserved": {
+          "median": 18770.0,
+          "min": 18770.0,
+          "max": 18770.0
+        },
+        "e2e_peak_allocated": {
+          "median": 26653.61,
+          "min": 26653.61,
+          "max": 26653.61
+        },
+        "e2e_peak_reserved": {
+          "median": 27634.0,
+          "min": 27634.0,
+          "max": 27634.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 2505.632,
+          "min": 2504.516,
+          "max": 2536.013
+        },
+        "p95": {
+          "median": 2603.93,
+          "min": 2520.504,
+          "max": 2682.253
+        },
+        "p99": {
+          "median": 2661.788,
+          "min": 2521.899,
+          "max": 2694.949
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 10600.931,
+          "min": 10591.416,
+          "max": 10633.266
+        },
+        "archive_switch_ms": {
+          "median": 7239.43,
+          "min": 7236.055,
+          "max": 7286.637
+        },
+        "e2e_total_ms": {
+          "median": 58387.25,
+          "min": 57825.79,
+          "max": 58459.26
+        },
+        "t_select_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 1507.861,
+          "min": 1496.307,
+          "max": 1533.361
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 202.697,
+          "min": 199.889,
+          "max": 203.705
+        },
+        "t_attention_and_mlp_med": {
+          "median": 385.146,
+          "min": 384.849,
+          "max": 386.656
+        },
+        "t_sync_wait_med": {
+          "median": 279.202,
+          "min": 279.08,
+          "max": 279.955
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 0.5,
+          "min": 0.5,
+          "max": 0.5
+        },
+        "ram_hit_rate": {
+          "median": 0.4,
+          "min": 0.4,
+          "max": 0.4
+        },
+        "ssd_hit_rate": {
+          "median": 0.1,
+          "min": 0.1,
+          "max": 0.1
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 2306.25,
+          "min": 2306.25,
+          "max": 2306.25
+        },
+        "h2d_mib": {
+          "median": 36900.0,
+          "min": 36900.0,
+          "max": 36900.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 461.25,
+          "min": 461.25,
+          "max": 461.25
+        },
+        "ssd_to_ram_mib": {
+          "median": 7380.0,
+          "min": 7380.0,
+          "max": 7380.0
+        }
+      },
+      "hbm_slot_reuse_count": 1,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "50pct",
+      "quota_ratio": 0.5,
+      "hbm_max_blocks": 1024,
+      "ram_max_blocks": 820,
+      "method": "sliding_window",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 26653.61,
+          "min": 26653.61,
+          "max": 26653.61
+        },
+        "prefill_peak_reserved": {
+          "median": 27634.0,
+          "min": 27634.0,
+          "max": 27634.0
+        },
+        "switch_peak_allocated": {
+          "median": 22541.9,
+          "min": 22541.9,
+          "max": 22541.9
+        },
+        "switch_peak_reserved": {
+          "median": 27634.0,
+          "min": 27634.0,
+          "max": 27634.0
+        },
+        "post_switch_allocated": {
+          "median": 17933.9,
+          "min": 17933.9,
+          "max": 17933.9
+        },
+        "decode_peak_allocated": {
+          "median": 18014.79,
+          "min": 18014.79,
+          "max": 18014.79
+        },
+        "decode_peak_reserved": {
+          "median": 18196.0,
+          "min": 18196.0,
+          "max": 18196.0
+        },
+        "e2e_peak_allocated": {
+          "median": 26653.61,
+          "min": 26653.61,
+          "max": 26653.61
+        },
+        "e2e_peak_reserved": {
+          "median": 27634.0,
+          "min": 27634.0,
+          "max": 27634.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 74.266,
+          "min": 74.031,
+          "max": 74.813
+        },
+        "p95": {
+          "median": 78.992,
+          "min": 77.584,
+          "max": 79.797
+        },
+        "p99": {
+          "median": 84.272,
+          "min": 82.691,
+          "max": 85.439
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 10602.898,
+          "min": 10583.571,
+          "max": 10637.277
+        },
+        "archive_switch_ms": {
+          "median": 7248.916,
+          "min": 7186.211,
+          "max": 7261.849
+        },
+        "e2e_total_ms": {
+          "median": 20239.33,
+          "min": 20238.65,
+          "max": 20281.45
+        },
+        "t_select_med": {
+          "median": 0.113,
+          "min": 0.113,
+          "max": 0.114
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 71.997,
+          "min": 71.655,
+          "max": 72.343
+        },
+        "t_sync_wait_med": {
+          "median": 0.103,
+          "min": 0.102,
+          "max": 0.105
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 2308.5,
+          "min": 2308.5,
+          "max": 2308.5
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 463.5,
+          "min": 463.5,
+          "max": 463.5
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 2,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "50pct",
+      "quota_ratio": 0.5,
+      "hbm_max_blocks": 1024,
+      "ram_max_blocks": 820,
+      "method": "dynamic_layer0_k100",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 26654.61,
+          "min": 26654.61,
+          "max": 26654.61
+        },
+        "prefill_peak_reserved": {
+          "median": 27634.0,
+          "min": 27634.0,
+          "max": 27634.0
+        },
+        "switch_peak_allocated": {
+          "median": 22558.4,
+          "min": 22558.4,
+          "max": 22558.4
+        },
+        "switch_peak_reserved": {
+          "median": 27634.0,
+          "min": 27634.0,
+          "max": 27634.0
+        },
+        "post_switch_allocated": {
+          "median": 17942.4,
+          "min": 17942.4,
+          "max": 17942.4
+        },
+        "decode_peak_allocated": {
+          "median": 18261.75,
+          "min": 18261.75,
+          "max": 18261.75
+        },
+        "decode_peak_reserved": {
+          "median": 18560.0,
+          "min": 18560.0,
+          "max": 18560.0
+        },
+        "e2e_peak_allocated": {
+          "median": 26654.61,
+          "min": 26654.61,
+          "max": 26654.61
+        },
+        "e2e_peak_reserved": {
+          "median": 27634.0,
+          "min": 27634.0,
+          "max": 27634.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 204.062,
+          "min": 203.519,
+          "max": 204.97
+        },
+        "p95": {
+          "median": 226.544,
+          "min": 225.191,
+          "max": 228.806
+        },
+        "p99": {
+          "median": 232.044,
+          "min": 230.657,
+          "max": 234.134
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 11626.753,
+          "min": 10606.387,
+          "max": 11723.817
+        },
+        "archive_switch_ms": {
+          "median": 7294.235,
+          "min": 7179.152,
+          "max": 7611.07
+        },
+        "e2e_total_ms": {
+          "median": 25366.75,
+          "min": 24422.95,
+          "max": 25892.07
+        },
+        "t_select_med": {
+          "median": 2.527,
+          "min": 2.501,
+          "max": 2.562
+        },
+        "t_evict_d2h_med": {
+          "median": 25.889,
+          "min": 24.562,
+          "max": 25.978
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 14.657,
+          "min": 14.578,
+          "max": 14.75
+        },
+        "t_attention_and_mlp_med": {
+          "median": 156.148,
+          "min": 156.042,
+          "max": 156.259
+        },
+        "t_sync_wait_med": {
+          "median": 0.283,
+          "min": 0.272,
+          "max": 0.283
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 0.961,
+          "min": 0.961,
+          "max": 0.961
+        },
+        "ram_hit_rate": {
+          "median": 0.039,
+          "min": 0.039,
+          "max": 0.039
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 5170.5,
+          "min": 5170.5,
+          "max": 5170.5
+        },
+        "h2d_mib": {
+          "median": 2862.0,
+          "min": 2862.0,
+          "max": 2862.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 463.5,
+          "min": 463.5,
+          "max": 463.5
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 1274,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "50pct",
+      "quota_ratio": 0.5,
+      "hbm_max_blocks": 1024,
+      "ram_max_blocks": 820,
+      "method": "dynamic_layer0_k50",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 26654.61,
+          "min": 26654.61,
+          "max": 26654.61
+        },
+        "prefill_peak_reserved": {
+          "median": 27634.0,
+          "min": 27634.0,
+          "max": 27634.0
+        },
+        "switch_peak_allocated": {
+          "median": 22558.4,
+          "min": 22558.4,
+          "max": 22558.4
+        },
+        "switch_peak_reserved": {
+          "median": 27634.0,
+          "min": 27634.0,
+          "max": 27634.0
+        },
+        "post_switch_allocated": {
+          "median": 17942.4,
+          "min": 17942.4,
+          "max": 17942.4
+        },
+        "decode_peak_allocated": {
+          "median": 18101.74,
+          "min": 18101.74,
+          "max": 18101.74
+        },
+        "decode_peak_reserved": {
+          "median": 18320.0,
+          "min": 18320.0,
+          "max": 18320.0
+        },
+        "e2e_peak_allocated": {
+          "median": 26654.61,
+          "min": 26654.61,
+          "max": 26654.61
+        },
+        "e2e_peak_reserved": {
+          "median": 27634.0,
+          "min": 27634.0,
+          "max": 27634.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 105.535,
+          "min": 104.667,
+          "max": 105.541
+        },
+        "p95": {
+          "median": 109.459,
+          "min": 108.947,
+          "max": 109.748
+        },
+        "p99": {
+          "median": 110.754,
+          "min": 110.652,
+          "max": 131.012
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 13087.935,
+          "min": 12559.617,
+          "max": 13366.249
+        },
+        "archive_switch_ms": {
+          "median": 7295.955,
+          "min": 7190.651,
+          "max": 7457.934
+        },
+        "e2e_total_ms": {
+          "median": 23762.34,
+          "min": 23410.05,
+          "max": 23976.12
+        },
+        "t_select_med": {
+          "median": 2.015,
+          "min": 1.989,
+          "max": 2.017
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 99.846,
+          "min": 99.374,
+          "max": 99.93
+        },
+        "t_sync_wait_med": {
+          "median": 0.241,
+          "min": 0.233,
+          "max": 0.241
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 2308.5,
+          "min": 2308.5,
+          "max": 2308.5
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 463.5,
+          "min": 463.5,
+          "max": 463.5
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 2,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "25pct",
+      "quota_ratio": 0.25,
+      "hbm_max_blocks": 512,
+      "ram_max_blocks": 820,
+      "method": "proto_full",
+      "status": "capacity_exceeded",
+      "num_repeats": 0,
+      "valid_steps": 0,
+      "error": "seq_len=32768 needs 2048 blocks > hbm_max_blocks=512"
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "25pct",
+      "quota_ratio": 0.25,
+      "hbm_max_blocks": 512,
+      "ram_max_blocks": 820,
+      "method": "proto_full_streaming",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 16,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 25501.61,
+          "min": 25501.61,
+          "max": 25501.61
+        },
+        "prefill_peak_reserved": {
+          "median": 26482.0,
+          "min": 26482.0,
+          "max": 26482.0
+        },
+        "switch_peak_allocated": {
+          "median": 21389.9,
+          "min": 21389.9,
+          "max": 21389.9
+        },
+        "switch_peak_reserved": {
+          "median": 26482.0,
+          "min": 26482.0,
+          "max": 26482.0
+        },
+        "post_switch_allocated": {
+          "median": 16781.9,
+          "min": 16781.9,
+          "max": 16781.9
+        },
+        "decode_peak_allocated": {
+          "median": 17437.55,
+          "min": 17437.55,
+          "max": 17437.55
+        },
+        "decode_peak_reserved": {
+          "median": 17602.0,
+          "min": 17602.0,
+          "max": 17602.0
+        },
+        "e2e_peak_allocated": {
+          "median": 25501.61,
+          "min": 25501.61,
+          "max": 25501.61
+        },
+        "e2e_peak_reserved": {
+          "median": 26482.0,
+          "min": 26482.0,
+          "max": 26482.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 6372.882,
+          "min": 6341.476,
+          "max": 6381.594
+        },
+        "p95": {
+          "median": 6991.717,
+          "min": 6765.987,
+          "max": 8590.719
+        },
+        "p99": {
+          "median": 7066.813,
+          "min": 7011.44,
+          "max": 8746.875
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 11624.96,
+          "min": 11605.483,
+          "max": 12935.861
+        },
+        "archive_switch_ms": {
+          "median": 8528.392,
+          "min": 8437.158,
+          "max": 8908.355
+        },
+        "e2e_total_ms": {
+          "median": 124629.43,
+          "min": 122745.29,
+          "max": 135554.41
+        },
+        "t_select_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 5264.542,
+          "min": 5253.105,
+          "max": 5296.895
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 298.706,
+          "min": 298.495,
+          "max": 301.62
+        },
+        "t_attention_and_mlp_med": {
+          "median": 366.686,
+          "min": 366.195,
+          "max": 369.585
+        },
+        "t_sync_wait_med": {
+          "median": 259.243,
+          "min": 258.241,
+          "max": 259.425
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 0.25,
+          "min": 0.25,
+          "max": 0.25
+        },
+        "ram_hit_rate": {
+          "median": 0.4,
+          "min": 0.4,
+          "max": 0.4
+        },
+        "ssd_hit_rate": {
+          "median": 0.35,
+          "min": 0.35,
+          "max": 0.35
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 3458.25,
+          "min": 3458.25,
+          "max": 3458.25
+        },
+        "h2d_mib": {
+          "median": 55332.0,
+          "min": 55332.0,
+          "max": 55332.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 1613.25,
+          "min": 1613.25,
+          "max": 1613.25
+        },
+        "ssd_to_ram_mib": {
+          "median": 25812.0,
+          "min": 25812.0,
+          "max": 25812.0
+        }
+      },
+      "hbm_slot_reuse_count": 1,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "25pct",
+      "quota_ratio": 0.25,
+      "hbm_max_blocks": 512,
+      "ram_max_blocks": 820,
+      "method": "sliding_window",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 25501.61,
+          "min": 25501.61,
+          "max": 25501.61
+        },
+        "prefill_peak_reserved": {
+          "median": 26482.0,
+          "min": 26482.0,
+          "max": 26482.0
+        },
+        "switch_peak_allocated": {
+          "median": 21389.9,
+          "min": 21389.9,
+          "max": 21389.9
+        },
+        "switch_peak_reserved": {
+          "median": 26482.0,
+          "min": 26482.0,
+          "max": 26482.0
+        },
+        "post_switch_allocated": {
+          "median": 16781.9,
+          "min": 16781.9,
+          "max": 16781.9
+        },
+        "decode_peak_allocated": {
+          "median": 16862.79,
+          "min": 16862.79,
+          "max": 16862.79
+        },
+        "decode_peak_reserved": {
+          "median": 17044.0,
+          "min": 17044.0,
+          "max": 17044.0
+        },
+        "e2e_peak_allocated": {
+          "median": 25501.61,
+          "min": 25501.61,
+          "max": 25501.61
+        },
+        "e2e_peak_reserved": {
+          "median": 26482.0,
+          "min": 26482.0,
+          "max": 26482.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 74.383,
+          "min": 74.023,
+          "max": 74.407
+        },
+        "p95": {
+          "median": 79.055,
+          "min": 78.781,
+          "max": 79.913
+        },
+        "p99": {
+          "median": 84.891,
+          "min": 79.844,
+          "max": 99.062
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 11582.373,
+          "min": 11566.036,
+          "max": 11624.075
+        },
+        "archive_switch_ms": {
+          "median": 8663.281,
+          "min": 8651.625,
+          "max": 8955.557
+        },
+        "e2e_total_ms": {
+          "median": 22696.83,
+          "min": 22669.71,
+          "max": 22927.92
+        },
+        "t_select_med": {
+          "median": 0.115,
+          "min": 0.113,
+          "max": 0.115
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 71.919,
+          "min": 71.581,
+          "max": 71.967
+        },
+        "t_sync_wait_med": {
+          "median": 0.101,
+          "min": 0.101,
+          "max": 0.102
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 3460.5,
+          "min": 3460.5,
+          "max": 3460.5
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 1615.5,
+          "min": 1615.5,
+          "max": 1615.5
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 2,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "25pct",
+      "quota_ratio": 0.25,
+      "hbm_max_blocks": 512,
+      "ram_max_blocks": 820,
+      "method": "dynamic_layer0_k100",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 25502.61,
+          "min": 25502.61,
+          "max": 25502.61
+        },
+        "prefill_peak_reserved": {
+          "median": 26482.0,
+          "min": 26482.0,
+          "max": 26482.0
+        },
+        "switch_peak_allocated": {
+          "median": 21406.4,
+          "min": 21406.4,
+          "max": 21406.4
+        },
+        "switch_peak_reserved": {
+          "median": 26482.0,
+          "min": 26482.0,
+          "max": 26482.0
+        },
+        "post_switch_allocated": {
+          "median": 16790.4,
+          "min": 16790.4,
+          "max": 16790.4
+        },
+        "decode_peak_allocated": {
+          "median": 16949.74,
+          "min": 16949.74,
+          "max": 16949.74
+        },
+        "decode_peak_reserved": {
+          "median": 17168.0,
+          "min": 17168.0,
+          "max": 17168.0
+        },
+        "e2e_peak_allocated": {
+          "median": 25502.61,
+          "min": 25502.61,
+          "max": 25502.61
+        },
+        "e2e_peak_reserved": {
+          "median": 26482.0,
+          "min": 26482.0,
+          "max": 26482.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 149.259,
+          "min": 148.322,
+          "max": 149.998
+        },
+        "p95": {
+          "median": 190.4,
+          "min": 190.083,
+          "max": 191.525
+        },
+        "p99": {
+          "median": 232.343,
+          "min": 230.544,
+          "max": 234.047
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 11596.446,
+          "min": 11585.525,
+          "max": 11598.918
+        },
+        "archive_switch_ms": {
+          "median": 8529.535,
+          "min": 8431.532,
+          "max": 9002.458
+        },
+        "e2e_total_ms": {
+          "median": 25166.88,
+          "min": 25071.5,
+          "max": 25645.91
+        },
+        "t_select_med": {
+          "median": 2.081,
+          "min": 1.936,
+          "max": 2.119
+        },
+        "t_evict_d2h_med": {
+          "median": 27.42,
+          "min": 27.223,
+          "max": 27.882
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 15.896,
+          "min": 15.825,
+          "max": 16.1
+        },
+        "t_attention_and_mlp_med": {
+          "median": 99.473,
+          "min": 99.224,
+          "max": 99.484
+        },
+        "t_sync_wait_med": {
+          "median": 0.236,
+          "min": 0.218,
+          "max": 0.238
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 0.896,
+          "min": 0.896,
+          "max": 0.896
+        },
+        "ram_hit_rate": {
+          "median": 0.104,
+          "min": 0.104,
+          "max": 0.104
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 7303.5,
+          "min": 7303.5,
+          "max": 7303.5
+        },
+        "h2d_mib": {
+          "median": 3843.0,
+          "min": 3843.0,
+          "max": 3843.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 1615.5,
+          "min": 1615.5,
+          "max": 1615.5
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 1710,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "25pct",
+      "quota_ratio": 0.25,
+      "hbm_max_blocks": 512,
+      "ram_max_blocks": 820,
+      "method": "dynamic_layer0_k50",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 25502.61,
+          "min": 25502.61,
+          "max": 25502.61
+        },
+        "prefill_peak_reserved": {
+          "median": 26482.0,
+          "min": 26482.0,
+          "max": 26482.0
+        },
+        "switch_peak_allocated": {
+          "median": 21406.4,
+          "min": 21406.4,
+          "max": 21406.4
+        },
+        "switch_peak_reserved": {
+          "median": 26482.0,
+          "min": 26482.0,
+          "max": 26482.0
+        },
+        "post_switch_allocated": {
+          "median": 16790.4,
+          "min": 16790.4,
+          "max": 16790.4
+        },
+        "decode_peak_allocated": {
+          "median": 16869.74,
+          "min": 16869.74,
+          "max": 16869.74
+        },
+        "decode_peak_reserved": {
+          "median": 17056.0,
+          "min": 17056.0,
+          "max": 17056.0
+        },
+        "e2e_peak_allocated": {
+          "median": 25502.61,
+          "min": 25502.61,
+          "max": 25502.61
+        },
+        "e2e_peak_reserved": {
+          "median": 26482.0,
+          "min": 26482.0,
+          "max": 26482.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 80.8,
+          "min": 79.569,
+          "max": 81.914
+        },
+        "p95": {
+          "median": 95.292,
+          "min": 93.981,
+          "max": 103.516
+        },
+        "p99": {
+          "median": 118.127,
+          "min": 116.001,
+          "max": 120.518
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 11612.426,
+          "min": 11599.531,
+          "max": 11621.327
+        },
+        "archive_switch_ms": {
+          "median": 8413.158,
+          "min": 8411.711,
+          "max": 8416.826
+        },
+        "e2e_total_ms": {
+          "median": 22695.06,
+          "min": 22694.3,
+          "max": 22722.26
+        },
+        "t_select_med": {
+          "median": 1.628,
+          "min": 1.616,
+          "max": 1.655
+        },
+        "t_evict_d2h_med": {
+          "median": 2.798,
+          "min": 2.509,
+          "max": 2.815
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 1.101,
+          "min": 1.039,
+          "max": 1.122
+        },
+        "t_attention_and_mlp_med": {
+          "median": 72.196,
+          "min": 71.626,
+          "max": 72.207
+        },
+        "t_sync_wait_med": {
+          "median": 0.179,
+          "min": 0.178,
+          "max": 0.184
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 0.979,
+          "min": 0.979,
+          "max": 0.979
+        },
+        "ram_hit_rate": {
+          "median": 0.021,
+          "min": 0.021,
+          "max": 0.021
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 3854.25,
+          "min": 3854.25,
+          "max": 3854.25
+        },
+        "h2d_mib": {
+          "median": 393.75,
+          "min": 393.75,
+          "max": 393.75
+        },
+        "ram_to_ssd_mib": {
+          "median": 1615.5,
+          "min": 1615.5,
+          "max": 1615.5
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 177,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "12.5pct",
+      "quota_ratio": 0.125,
+      "hbm_max_blocks": 256,
+      "ram_max_blocks": 820,
+      "method": "proto_full",
+      "status": "capacity_exceeded",
+      "num_repeats": 0,
+      "valid_steps": 0,
+      "error": "seq_len=32768 needs 2048 blocks > hbm_max_blocks=256"
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "12.5pct",
+      "quota_ratio": 0.125,
+      "hbm_max_blocks": 256,
+      "ram_max_blocks": 820,
+      "method": "proto_full_streaming",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 16,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 24925.61,
+          "min": 24925.61,
+          "max": 24925.61
+        },
+        "prefill_peak_reserved": {
+          "median": 25906.0,
+          "min": 25906.0,
+          "max": 25906.0
+        },
+        "switch_peak_allocated": {
+          "median": 20813.9,
+          "min": 20813.9,
+          "max": 20813.9
+        },
+        "switch_peak_reserved": {
+          "median": 25906.0,
+          "min": 25906.0,
+          "max": 25906.0
+        },
+        "post_switch_allocated": {
+          "median": 16205.9,
+          "min": 16205.9,
+          "max": 16205.9
+        },
+        "decode_peak_allocated": {
+          "median": 16861.55,
+          "min": 16861.55,
+          "max": 16861.55
+        },
+        "decode_peak_reserved": {
+          "median": 17030.0,
+          "min": 17030.0,
+          "max": 17030.0
+        },
+        "e2e_peak_allocated": {
+          "median": 24925.61,
+          "min": 24925.61,
+          "max": 24925.61
+        },
+        "e2e_peak_reserved": {
+          "median": 25906.0,
+          "min": 25906.0,
+          "max": 25906.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 9208.541,
+          "min": 8355.896,
+          "max": 9959.51
+        },
+        "p95": {
+          "median": 11277.533,
+          "min": 9939.642,
+          "max": 11430.551
+        },
+        "p99": {
+          "median": 11467.971,
+          "min": 9953.88,
+          "max": 11473.914
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 11644.152,
+          "min": 11590.401,
+          "max": 12159.996
+        },
+        "archive_switch_ms": {
+          "median": 9215.144,
+          "min": 9141.52,
+          "max": 9457.149
+        },
+        "e2e_total_ms": {
+          "median": 174423.45,
+          "min": 163719.13,
+          "max": 178064.63
+        },
+        "t_select_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 8033.997,
+          "min": 7178.775,
+          "max": 8805.127
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 351.388,
+          "min": 349.683,
+          "max": 351.857
+        },
+        "t_attention_and_mlp_med": {
+          "median": 361.426,
+          "min": 358.399,
+          "max": 363.403
+        },
+        "t_sync_wait_med": {
+          "median": 246.698,
+          "min": 245.453,
+          "max": 248.878
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 0.125,
+          "min": 0.125,
+          "max": 0.125
+        },
+        "ram_hit_rate": {
+          "median": 0.4,
+          "min": 0.4,
+          "max": 0.4
+        },
+        "ssd_hit_rate": {
+          "median": 0.475,
+          "min": 0.475,
+          "max": 0.475
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 4034.25,
+          "min": 4034.25,
+          "max": 4034.25
+        },
+        "h2d_mib": {
+          "median": 64548.0,
+          "min": 64548.0,
+          "max": 64548.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 2189.25,
+          "min": 2189.25,
+          "max": 2189.25
+        },
+        "ssd_to_ram_mib": {
+          "median": 35028.0,
+          "min": 35028.0,
+          "max": 35028.0
+        }
+      },
+      "hbm_slot_reuse_count": 1,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "12.5pct",
+      "quota_ratio": 0.125,
+      "hbm_max_blocks": 256,
+      "ram_max_blocks": 820,
+      "method": "sliding_window",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 24925.61,
+          "min": 24925.61,
+          "max": 24925.61
+        },
+        "prefill_peak_reserved": {
+          "median": 25906.0,
+          "min": 25906.0,
+          "max": 25906.0
+        },
+        "switch_peak_allocated": {
+          "median": 20813.9,
+          "min": 20813.9,
+          "max": 20813.9
+        },
+        "switch_peak_reserved": {
+          "median": 25906.0,
+          "min": 25906.0,
+          "max": 25906.0
+        },
+        "post_switch_allocated": {
+          "median": 16205.9,
+          "min": 16205.9,
+          "max": 16205.9
+        },
+        "decode_peak_allocated": {
+          "median": 16285.22,
+          "min": 16285.22,
+          "max": 16285.22
+        },
+        "decode_peak_reserved": {
+          "median": 16462.0,
+          "min": 16462.0,
+          "max": 16462.0
+        },
+        "e2e_peak_allocated": {
+          "median": 24925.61,
+          "min": 24925.61,
+          "max": 24925.61
+        },
+        "e2e_peak_reserved": {
+          "median": 25906.0,
+          "min": 25906.0,
+          "max": 25906.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 72.848,
+          "min": 72.7,
+          "max": 73.233
+        },
+        "p95": {
+          "median": 81.386,
+          "min": 76.705,
+          "max": 81.814
+        },
+        "p99": {
+          "median": 84.195,
+          "min": 78.806,
+          "max": 84.751
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 11591.303,
+          "min": 11591.015,
+          "max": 11597.608
+        },
+        "archive_switch_ms": {
+          "median": 9159.18,
+          "min": 9111.959,
+          "max": 9208.462
+        },
+        "e2e_total_ms": {
+          "median": 23135.89,
+          "min": 23063.49,
+          "max": 23186.23
+        },
+        "t_select_med": {
+          "median": 0.113,
+          "min": 0.11,
+          "max": 0.114
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 70.556,
+          "min": 70.423,
+          "max": 71.018
+        },
+        "t_sync_wait_med": {
+          "median": 0.099,
+          "min": 0.099,
+          "max": 0.101
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 4036.5,
+          "min": 4036.5,
+          "max": 4036.5
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 2191.5,
+          "min": 2191.5,
+          "max": 2191.5
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 2,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "12.5pct",
+      "quota_ratio": 0.125,
+      "hbm_max_blocks": 256,
+      "ram_max_blocks": 820,
+      "method": "dynamic_layer0_k100",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 24926.61,
+          "min": 24926.61,
+          "max": 24926.61
+        },
+        "prefill_peak_reserved": {
+          "median": 25906.0,
+          "min": 25906.0,
+          "max": 25906.0
+        },
+        "switch_peak_allocated": {
+          "median": 20830.4,
+          "min": 20830.4,
+          "max": 20830.4
+        },
+        "switch_peak_reserved": {
+          "median": 25906.0,
+          "min": 25906.0,
+          "max": 25906.0
+        },
+        "post_switch_allocated": {
+          "median": 16214.4,
+          "min": 16214.4,
+          "max": 16214.4
+        },
+        "decode_peak_allocated": {
+          "median": 16293.74,
+          "min": 16293.74,
+          "max": 16293.74
+        },
+        "decode_peak_reserved": {
+          "median": 16480.0,
+          "min": 16480.0,
+          "max": 16480.0
+        },
+        "e2e_peak_allocated": {
+          "median": 24926.61,
+          "min": 24926.61,
+          "max": 24926.61
+        },
+        "e2e_peak_reserved": {
+          "median": 25906.0,
+          "min": 25906.0,
+          "max": 25906.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 110.308,
+          "min": 109.69,
+          "max": 111.434
+        },
+        "p95": {
+          "median": 140.183,
+          "min": 138.873,
+          "max": 144.28
+        },
+        "p99": {
+          "median": 150.647,
+          "min": 145.515,
+          "max": 158.548
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 11634.879,
+          "min": 11632.076,
+          "max": 11659.179
+        },
+        "archive_switch_ms": {
+          "median": 9196.293,
+          "min": 9073.672,
+          "max": 9991.516
+        },
+        "e2e_total_ms": {
+          "median": 24535.15,
+          "min": 24482.33,
+          "max": 25356.33
+        },
+        "t_select_med": {
+          "median": 1.621,
+          "min": 1.615,
+          "max": 1.636
+        },
+        "t_evict_d2h_med": {
+          "median": 21.533,
+          "min": 21.42,
+          "max": 21.846
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 13.437,
+          "min": 13.143,
+          "max": 13.572
+        },
+        "t_attention_and_mlp_med": {
+          "median": 71.468,
+          "min": 71.201,
+          "max": 71.518
+        },
+        "t_sync_wait_med": {
+          "median": 0.182,
+          "min": 0.18,
+          "max": 0.184
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 0.82,
+          "min": 0.82,
+          "max": 0.82
+        },
+        "ram_hit_rate": {
+          "median": 0.18,
+          "min": 0.18,
+          "max": 0.18
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 7353.0,
+          "min": 7353.0,
+          "max": 7353.0
+        },
+        "h2d_mib": {
+          "median": 3316.5,
+          "min": 3316.5,
+          "max": 3316.5
+        },
+        "ram_to_ssd_mib": {
+          "median": 2191.5,
+          "min": 2191.5,
+          "max": 2191.5
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 1476,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "32k",
+      "seq_len": 32768,
+      "quota_label": "12.5pct",
+      "quota_ratio": 0.125,
+      "hbm_max_blocks": 256,
+      "ram_max_blocks": 820,
+      "method": "dynamic_layer0_k50",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 24926.61,
+          "min": 24926.61,
+          "max": 24926.61
+        },
+        "prefill_peak_reserved": {
+          "median": 25906.0,
+          "min": 25906.0,
+          "max": 25906.0
+        },
+        "switch_peak_allocated": {
+          "median": 20830.4,
+          "min": 20830.4,
+          "max": 20830.4
+        },
+        "switch_peak_reserved": {
+          "median": 25906.0,
+          "min": 25906.0,
+          "max": 25906.0
+        },
+        "post_switch_allocated": {
+          "median": 16214.4,
+          "min": 16214.4,
+          "max": 16214.4
+        },
+        "decode_peak_allocated": {
+          "median": 16253.74,
+          "min": 16253.74,
+          "max": 16253.74
+        },
+        "decode_peak_reserved": {
+          "median": 16400.0,
+          "min": 16400.0,
+          "max": 16400.0
+        },
+        "e2e_peak_allocated": {
+          "median": 24926.61,
+          "min": 24926.61,
+          "max": 24926.61
+        },
+        "e2e_peak_reserved": {
+          "median": 25906.0,
+          "min": 25906.0,
+          "max": 25906.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 78.764,
+          "min": 78.16,
+          "max": 78.914
+        },
+        "p95": {
+          "median": 86.627,
+          "min": 85.529,
+          "max": 88.137
+        },
+        "p99": {
+          "median": 93.255,
+          "min": 91.737,
+          "max": 93.686
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 11607.834,
+          "min": 11606.174,
+          "max": 11632.516
+        },
+        "archive_switch_ms": {
+          "median": 9791.505,
+          "min": 9357.887,
+          "max": 9979.743
+        },
+        "e2e_total_ms": {
+          "median": 23975.8,
+          "min": 23506.67,
+          "max": 24168.19
+        },
+        "t_select_med": {
+          "median": 1.62,
+          "min": 1.601,
+          "max": 1.633
+        },
+        "t_evict_d2h_med": {
+          "median": 2.56,
+          "min": 2.55,
+          "max": 2.628
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 1.298,
+          "min": 1.293,
+          "max": 1.337
+        },
+        "t_attention_and_mlp_med": {
+          "median": 70.87,
+          "min": 70.489,
+          "max": 71.493
+        },
+        "t_sync_wait_med": {
+          "median": 0.185,
+          "min": 0.182,
+          "max": 0.192
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 0.965,
+          "min": 0.965,
+          "max": 0.965
+        },
+        "ram_hit_rate": {
+          "median": 0.035,
+          "min": 0.035,
+          "max": 0.035
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 4358.25,
+          "min": 4358.25,
+          "max": 4358.25
+        },
+        "h2d_mib": {
+          "median": 321.75,
+          "min": 321.75,
+          "max": 321.75
+        },
+        "ram_to_ssd_mib": {
+          "median": 2191.5,
+          "min": 2191.5,
+          "max": 2191.5
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 145,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "8k",
+      "seq_len": 8192,
+      "quota_label": "native",
+      "quota_ratio": 1.0,
+      "hbm_max_blocks": 544,
+      "ram_max_blocks": 0,
+      "method": "native_hf",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 17612.73,
+          "min": 17612.73,
+          "max": 17612.73
+        },
+        "prefill_peak_reserved": {
+          "median": 17884.0,
+          "min": 17884.0,
+          "max": 17884.0
+        },
+        "switch_peak_allocated": {
+          "median": 16776.67,
+          "min": 16776.67,
+          "max": 16776.67
+        },
+        "switch_peak_reserved": {
+          "median": 17884.0,
+          "min": 17884.0,
+          "max": 17884.0
+        },
+        "post_switch_allocated": {
+          "median": 16776.67,
+          "min": 16776.67,
+          "max": 16776.67
+        },
+        "decode_peak_allocated": {
+          "median": 16909.71,
+          "min": 16909.71,
+          "max": 16909.71
+        },
+        "decode_peak_reserved": {
+          "median": 17884.0,
+          "min": 17884.0,
+          "max": 17884.0
+        },
+        "e2e_peak_allocated": {
+          "median": 17612.73,
+          "min": 17612.73,
+          "max": 17612.73
+        },
+        "e2e_peak_reserved": {
+          "median": 17884.0,
+          "min": 17884.0,
+          "max": 17884.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 93.818,
+          "min": 93.364,
+          "max": 93.914
+        },
+        "p95": {
+          "median": 97.127,
+          "min": 95.613,
+          "max": 158.348
+        },
+        "p99": null
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 2400.82,
+          "min": 2395.68,
+          "max": 2404.76
+        },
+        "archive_switch_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "e2e_total_ms": {
+          "median": 5700.43,
+          "min": 5668.92,
+          "max": 6008.64
+        },
+        "t_select_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 93.818,
+          "min": 93.364,
+          "max": 93.914
+        },
+        "t_sync_wait_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 0,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "8k",
+      "seq_len": 8192,
+      "quota_label": "100pct",
+      "quota_ratio": 1.0,
+      "hbm_max_blocks": 544,
+      "ram_max_blocks": 0,
+      "method": "sliding_window",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 17913.23,
+          "min": 17913.23,
+          "max": 17913.23
+        },
+        "prefill_peak_reserved": {
+          "median": 18404.0,
+          "min": 18404.0,
+          "max": 18404.0
+        },
+        "switch_peak_allocated": {
+          "median": 16853.52,
+          "min": 16853.52,
+          "max": 16853.52
+        },
+        "switch_peak_reserved": {
+          "median": 18404.0,
+          "min": 18404.0,
+          "max": 18404.0
+        },
+        "post_switch_allocated": {
+          "median": 16853.52,
+          "min": 16853.52,
+          "max": 16853.52
+        },
+        "decode_peak_allocated": {
+          "median": 17013.85,
+          "min": 17013.85,
+          "max": 17013.85
+        },
+        "decode_peak_reserved": {
+          "median": 18404.0,
+          "min": 18404.0,
+          "max": 18404.0
+        },
+        "e2e_peak_allocated": {
+          "median": 17913.23,
+          "min": 17913.23,
+          "max": 17913.23
+        },
+        "e2e_peak_reserved": {
+          "median": 18404.0,
+          "min": 18404.0,
+          "max": 18404.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 131.978,
+          "min": 101.694,
+          "max": 143.386
+        },
+        "p95": {
+          "median": 143.865,
+          "min": 108.442,
+          "max": 146.14
+        },
+        "p99": {
+          "median": 144.727,
+          "min": 110.258,
+          "max": 146.385
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 2557.625,
+          "min": 2465.715,
+          "max": 3160.402
+        },
+        "archive_switch_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "e2e_total_ms": {
+          "median": 6788.44,
+          "min": 5761.38,
+          "max": 7767.88
+        },
+        "t_select_med": {
+          "median": 0.028,
+          "min": 0.025,
+          "max": 0.029
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 129.014,
+          "min": 99.183,
+          "max": 140.547
+        },
+        "t_sync_wait_med": {
+          "median": 0.14,
+          "min": 0.133,
+          "max": 0.154
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 0,
+      "fallback_full_steps": 32
+    },
+    {
+      "context_label": "8k",
+      "seq_len": 8192,
+      "quota_label": "100pct",
+      "quota_ratio": 1.0,
+      "hbm_max_blocks": 544,
+      "ram_max_blocks": 0,
+      "method": "dynamic_layer0_k50",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 17914.23,
+          "min": 17914.23,
+          "max": 17914.23
+        },
+        "prefill_peak_reserved": {
+          "median": 18406.0,
+          "min": 18406.0,
+          "max": 18406.0
+        },
+        "switch_peak_allocated": {
+          "median": 16857.02,
+          "min": 16857.02,
+          "max": 16857.02
+        },
+        "switch_peak_reserved": {
+          "median": 18406.0,
+          "min": 18406.0,
+          "max": 18406.0
+        },
+        "post_switch_allocated": {
+          "median": 16857.02,
+          "min": 16857.02,
+          "max": 16857.02
+        },
+        "decode_peak_allocated": {
+          "median": 17017.35,
+          "min": 17017.35,
+          "max": 17017.35
+        },
+        "decode_peak_reserved": {
+          "median": 18406.0,
+          "min": 18406.0,
+          "max": 18406.0
+        },
+        "e2e_peak_allocated": {
+          "median": 17914.23,
+          "min": 17914.23,
+          "max": 17914.23
+        },
+        "e2e_peak_reserved": {
+          "median": 18406.0,
+          "min": 18406.0,
+          "max": 18406.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 129.293,
+          "min": 107.128,
+          "max": 142.638
+        },
+        "p95": {
+          "median": 130.828,
+          "min": 109.37,
+          "max": 143.548
+        },
+        "p99": {
+          "median": 131.411,
+          "min": 110.07,
+          "max": 144.577
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 2952.514,
+          "min": 2551.255,
+          "max": 3145.681
+        },
+        "archive_switch_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "e2e_total_ms": {
+          "median": 7111.87,
+          "min": 6013.97,
+          "max": 7726.64
+        },
+        "t_select_med": {
+          "median": 0.028,
+          "min": 0.021,
+          "max": 0.028
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 126.62,
+          "min": 104.779,
+          "max": 139.677
+        },
+        "t_sync_wait_med": {
+          "median": 0.141,
+          "min": 0.123,
+          "max": 0.149
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 0,
+      "fallback_full_steps": 32
+    },
+    {
+      "context_label": "8k",
+      "seq_len": 8192,
+      "quota_label": "25pct",
+      "quota_ratio": 0.25,
+      "hbm_max_blocks": 128,
+      "ram_max_blocks": 205,
+      "method": "sliding_window",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 18097.23,
+          "min": 18097.23,
+          "max": 18097.23
+        },
+        "prefill_peak_reserved": {
+          "median": 18428.0,
+          "min": 18428.0,
+          "max": 18428.0
+        },
+        "switch_peak_allocated": {
+          "median": 17069.52,
+          "min": 17069.52,
+          "max": 17069.52
+        },
+        "switch_peak_reserved": {
+          "median": 18428.0,
+          "min": 18428.0,
+          "max": 18428.0
+        },
+        "post_switch_allocated": {
+          "median": 15917.52,
+          "min": 15917.52,
+          "max": 15917.52
+        },
+        "decode_peak_allocated": {
+          "median": 15957.22,
+          "min": 15957.22,
+          "max": 15957.22
+        },
+        "decode_peak_reserved": {
+          "median": 16090.0,
+          "min": 16090.0,
+          "max": 16090.0
+        },
+        "e2e_peak_allocated": {
+          "median": 18097.23,
+          "min": 18097.23,
+          "max": 18097.23
+        },
+        "e2e_peak_reserved": {
+          "median": 18428.0,
+          "min": 18428.0,
+          "max": 18428.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 71.349,
+          "min": 70.741,
+          "max": 71.548
+        },
+        "p95": {
+          "median": 74.458,
+          "min": 74.091,
+          "max": 76.59
+        },
+        "p99": {
+          "median": 76.897,
+          "min": 76.725,
+          "max": 78.613
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 2437.368,
+          "min": 2434.911,
+          "max": 2440.532
+        },
+        "archive_switch_ms": {
+          "median": 2147.848,
+          "min": 2119.867,
+          "max": 2160.019
+        },
+        "e2e_total_ms": {
+          "median": 6885.87,
+          "min": 6847.56,
+          "max": 6902.36
+        },
+        "t_select_med": {
+          "median": 0.067,
+          "min": 0.066,
+          "max": 0.067
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 70.033,
+          "min": 69.446,
+          "max": 70.112
+        },
+        "t_sync_wait_med": {
+          "median": 0.1,
+          "min": 0.098,
+          "max": 0.101
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 868.5,
+          "min": 868.5,
+          "max": 868.5
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 407.25,
+          "min": 407.25,
+          "max": 407.25
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 2,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "8k",
+      "seq_len": 8192,
+      "quota_label": "25pct",
+      "quota_ratio": 0.25,
+      "hbm_max_blocks": 128,
+      "ram_max_blocks": 205,
+      "method": "dynamic_layer0_k50",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 18098.23,
+          "min": 18098.23,
+          "max": 18098.23
+        },
+        "prefill_peak_reserved": {
+          "median": 18430.0,
+          "min": 18430.0,
+          "max": 18430.0
+        },
+        "switch_peak_allocated": {
+          "median": 17075.02,
+          "min": 17075.02,
+          "max": 17075.02
+        },
+        "switch_peak_reserved": {
+          "median": 18430.0,
+          "min": 18430.0,
+          "max": 18430.0
+        },
+        "post_switch_allocated": {
+          "median": 15921.02,
+          "min": 15921.02,
+          "max": 15921.02
+        },
+        "decode_peak_allocated": {
+          "median": 15940.74,
+          "min": 15940.74,
+          "max": 15940.74
+        },
+        "decode_peak_reserved": {
+          "median": 16080.0,
+          "min": 16080.0,
+          "max": 16080.0
+        },
+        "e2e_peak_allocated": {
+          "median": 18098.23,
+          "min": 18098.23,
+          "max": 18098.23
+        },
+        "e2e_peak_reserved": {
+          "median": 18430.0,
+          "min": 18430.0,
+          "max": 18430.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 75.853,
+          "min": 74.975,
+          "max": 76.764
+        },
+        "p95": {
+          "median": 85.511,
+          "min": 85.052,
+          "max": 85.831
+        },
+        "p99": {
+          "median": 90.588,
+          "min": 89.891,
+          "max": 92.942
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 2436.096,
+          "min": 2434.253,
+          "max": 2440.949
+        },
+        "archive_switch_ms": {
+          "median": 2121.142,
+          "min": 2106.014,
+          "max": 2121.51
+        },
+        "e2e_total_ms": {
+          "median": 7039.09,
+          "min": 7015.18,
+          "max": 7042.36
+        },
+        "t_select_med": {
+          "median": 1.547,
+          "min": 1.543,
+          "max": 1.559
+        },
+        "t_evict_d2h_med": {
+          "median": 1.248,
+          "min": 1.248,
+          "max": 1.284
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.939,
+          "min": 0.936,
+          "max": 0.952
+        },
+        "t_attention_and_mlp_med": {
+          "median": 70.221,
+          "min": 69.81,
+          "max": 70.911
+        },
+        "t_sync_wait_med": {
+          "median": 0.178,
+          "min": 0.176,
+          "max": 0.18
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 0.945,
+          "min": 0.945,
+          "max": 0.945
+        },
+        "ram_hit_rate": {
+          "median": 0.051,
+          "min": 0.051,
+          "max": 0.051
+        },
+        "ssd_hit_rate": {
+          "median": 0.003,
+          "min": 0.003,
+          "max": 0.003
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 1120.5,
+          "min": 1120.5,
+          "max": 1120.5
+        },
+        "h2d_mib": {
+          "median": 252.0,
+          "min": 252.0,
+          "max": 252.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 423.0,
+          "min": 423.0,
+          "max": 423.0
+        },
+        "ssd_to_ram_mib": {
+          "median": 15.75,
+          "min": 15.75,
+          "max": 15.75
+        }
+      },
+      "hbm_slot_reuse_count": 114,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "16k",
+      "seq_len": 16384,
+      "quota_label": "native",
+      "quota_ratio": 1.0,
+      "hbm_max_blocks": 1088,
+      "ram_max_blocks": 0,
+      "method": "native_hf",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 19600.86,
+          "min": 19600.86,
+          "max": 19600.86
+        },
+        "prefill_peak_reserved": {
+          "median": 20420.0,
+          "min": 20420.0,
+          "max": 20420.0
+        },
+        "switch_peak_allocated": {
+          "median": 17928.73,
+          "min": 17928.73,
+          "max": 17928.73
+        },
+        "switch_peak_reserved": {
+          "median": 20420.0,
+          "min": 20420.0,
+          "max": 20420.0
+        },
+        "post_switch_allocated": {
+          "median": 17928.73,
+          "min": 17928.73,
+          "max": 17928.73
+        },
+        "decode_peak_allocated": {
+          "median": 18189.77,
+          "min": 18189.77,
+          "max": 18189.77
+        },
+        "decode_peak_reserved": {
+          "median": 20420.0,
+          "min": 20420.0,
+          "max": 20420.0
+        },
+        "e2e_peak_allocated": {
+          "median": 19600.86,
+          "min": 19600.86,
+          "max": 19600.86
+        },
+        "e2e_peak_reserved": {
+          "median": 20420.0,
+          "min": 20420.0,
+          "max": 20420.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 207.984,
+          "min": 194.697,
+          "max": 209.119
+        },
+        "p95": {
+          "median": 211.948,
+          "min": 209.213,
+          "max": 218.238
+        },
+        "p99": null
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 6537.86,
+          "min": 4961.27,
+          "max": 6566.27
+        },
+        "archive_switch_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "e2e_total_ms": {
+          "median": 13496.46,
+          "min": 11159.3,
+          "max": 13515.08
+        },
+        "t_select_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 207.984,
+          "min": 194.697,
+          "max": 209.119
+        },
+        "t_sync_wait_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 0,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "16k",
+      "seq_len": 16384,
+      "quota_label": "100pct",
+      "quota_ratio": 1.0,
+      "hbm_max_blocks": 1088,
+      "ram_max_blocks": 0,
+      "method": "sliding_window",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 20197.36,
+          "min": 20197.36,
+          "max": 20197.36
+        },
+        "prefill_peak_reserved": {
+          "median": 20948.0,
+          "min": 20948.0,
+          "max": 20948.0
+        },
+        "switch_peak_allocated": {
+          "median": 18077.65,
+          "min": 18077.65,
+          "max": 18077.65
+        },
+        "switch_peak_reserved": {
+          "median": 20948.0,
+          "min": 20948.0,
+          "max": 20948.0
+        },
+        "post_switch_allocated": {
+          "median": 18077.65,
+          "min": 18077.65,
+          "max": 18077.65
+        },
+        "decode_peak_allocated": {
+          "median": 18397.85,
+          "min": 18397.85,
+          "max": 18397.85
+        },
+        "decode_peak_reserved": {
+          "median": 20948.0,
+          "min": 20948.0,
+          "max": 20948.0
+        },
+        "e2e_peak_allocated": {
+          "median": 20197.36,
+          "min": 20197.36,
+          "max": 20197.36
+        },
+        "e2e_peak_reserved": {
+          "median": 20948.0,
+          "min": 20948.0,
+          "max": 20948.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 198.357,
+          "min": 178.276,
+          "max": 213.806
+        },
+        "p95": {
+          "median": 209.12,
+          "min": 181.076,
+          "max": 216.691
+        },
+        "p99": {
+          "median": 209.727,
+          "min": 181.325,
+          "max": 217.71
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 5475.453,
+          "min": 5387.648,
+          "max": 6229.781
+        },
+        "archive_switch_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "e2e_total_ms": {
+          "median": 11808.81,
+          "min": 11120.06,
+          "max": 13081.49
+        },
+        "t_select_med": {
+          "median": 0.043,
+          "min": 0.041,
+          "max": 0.044
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 194.008,
+          "min": 173.688,
+          "max": 209.39
+        },
+        "t_sync_wait_med": {
+          "median": 0.168,
+          "min": 0.163,
+          "max": 0.174
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 0,
+      "fallback_full_steps": 32
+    },
+    {
+      "context_label": "16k",
+      "seq_len": 16384,
+      "quota_label": "100pct",
+      "quota_ratio": 1.0,
+      "hbm_max_blocks": 1088,
+      "ram_max_blocks": 0,
+      "method": "dynamic_layer0_k50",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 20198.36,
+          "min": 20198.36,
+          "max": 20198.36
+        },
+        "prefill_peak_reserved": {
+          "median": 20948.0,
+          "min": 20948.0,
+          "max": 20948.0
+        },
+        "switch_peak_allocated": {
+          "median": 18082.15,
+          "min": 18082.15,
+          "max": 18082.15
+        },
+        "switch_peak_reserved": {
+          "median": 20948.0,
+          "min": 20948.0,
+          "max": 20948.0
+        },
+        "post_switch_allocated": {
+          "median": 18082.15,
+          "min": 18082.15,
+          "max": 18082.15
+        },
+        "decode_peak_allocated": {
+          "median": 18402.35,
+          "min": 18402.35,
+          "max": 18402.35
+        },
+        "decode_peak_reserved": {
+          "median": 20948.0,
+          "min": 20948.0,
+          "max": 20948.0
+        },
+        "e2e_peak_allocated": {
+          "median": 20198.36,
+          "min": 20198.36,
+          "max": 20198.36
+        },
+        "e2e_peak_reserved": {
+          "median": 20948.0,
+          "min": 20948.0,
+          "max": 20948.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 208.094,
+          "min": 183.931,
+          "max": 211.192
+        },
+        "p95": {
+          "median": 211.156,
+          "min": 186.474,
+          "max": 213.794
+        },
+        "p99": {
+          "median": 212.154,
+          "min": 186.846,
+          "max": 214.374
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 5534.548,
+          "min": 5493.148,
+          "max": 6268.278
+        },
+        "archive_switch_ms": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "e2e_total_ms": {
+          "median": 12015.18,
+          "min": 11469.92,
+          "max": 13087.19
+        },
+        "t_select_med": {
+          "median": 0.04,
+          "min": 0.04,
+          "max": 0.04
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 203.682,
+          "min": 179.531,
+          "max": 206.684
+        },
+        "t_sync_wait_med": {
+          "median": 0.168,
+          "min": 0.168,
+          "max": 0.17
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 0,
+      "fallback_full_steps": 32
+    },
+    {
+      "context_label": "16k",
+      "seq_len": 16384,
+      "quota_label": "25pct",
+      "quota_ratio": 0.25,
+      "hbm_max_blocks": 256,
+      "ram_max_blocks": 410,
+      "method": "sliding_window",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 20565.36,
+          "min": 20565.36,
+          "max": 20565.36
+        },
+        "prefill_peak_reserved": {
+          "median": 21380.0,
+          "min": 21380.0,
+          "max": 21380.0
+        },
+        "switch_peak_allocated": {
+          "median": 18509.65,
+          "min": 18509.65,
+          "max": 18509.65
+        },
+        "switch_peak_reserved": {
+          "median": 21380.0,
+          "min": 21380.0,
+          "max": 21380.0
+        },
+        "post_switch_allocated": {
+          "median": 16205.65,
+          "min": 16205.65,
+          "max": 16205.65
+        },
+        "decode_peak_allocated": {
+          "median": 16285.22,
+          "min": 16285.22,
+          "max": 16285.22
+        },
+        "decode_peak_reserved": {
+          "median": 16462.0,
+          "min": 16462.0,
+          "max": 16462.0
+        },
+        "e2e_peak_allocated": {
+          "median": 20565.36,
+          "min": 20565.36,
+          "max": 20565.36
+        },
+        "e2e_peak_reserved": {
+          "median": 21380.0,
+          "min": 21380.0,
+          "max": 21380.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 72.632,
+          "min": 72.316,
+          "max": 74.157
+        },
+        "p95": {
+          "median": 79.476,
+          "min": 77.659,
+          "max": 79.903
+        },
+        "p99": {
+          "median": 80.979,
+          "min": 78.305,
+          "max": 81.375
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 5053.603,
+          "min": 5047.537,
+          "max": 5383.524
+        },
+        "archive_switch_ms": {
+          "median": 4275.561,
+          "min": 4162.934,
+          "max": 4392.515
+        },
+        "e2e_total_ms": {
+          "median": 11705.05,
+          "min": 11568.52,
+          "max": 12173.59
+        },
+        "t_select_med": {
+          "median": 0.111,
+          "min": 0.111,
+          "max": 0.113
+        },
+        "t_evict_d2h_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "t_attention_and_mlp_med": {
+          "median": 70.716,
+          "min": 70.384,
+          "max": 72.264
+        },
+        "t_sync_wait_med": {
+          "median": 0.103,
+          "min": 0.101,
+          "max": 0.106
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 1.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "ram_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ssd_hit_rate": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 1732.5,
+          "min": 1732.5,
+          "max": 1732.5
+        },
+        "h2d_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 810.0,
+          "min": 810.0,
+          "max": 810.0
+        },
+        "ssd_to_ram_mib": {
+          "median": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        }
+      },
+      "hbm_slot_reuse_count": 2,
+      "fallback_full_steps": 0
+    },
+    {
+      "context_label": "16k",
+      "seq_len": 16384,
+      "quota_label": "25pct",
+      "quota_ratio": 0.25,
+      "hbm_max_blocks": 256,
+      "ram_max_blocks": 410,
+      "method": "dynamic_layer0_k50",
+      "status": "ok",
+      "num_repeats": 3,
+      "valid_steps": 32,
+      "contains_think_tag": false,
+      "memory_mib": {
+        "prefill_peak_allocated": {
+          "median": 20566.36,
+          "min": 20566.36,
+          "max": 20566.36
+        },
+        "prefill_peak_reserved": {
+          "median": 21380.0,
+          "min": 21380.0,
+          "max": 21380.0
+        },
+        "switch_peak_allocated": {
+          "median": 18518.15,
+          "min": 18518.15,
+          "max": 18518.15
+        },
+        "switch_peak_reserved": {
+          "median": 21380.0,
+          "min": 21380.0,
+          "max": 21380.0
+        },
+        "post_switch_allocated": {
+          "median": 16210.15,
+          "min": 16210.15,
+          "max": 16210.15
+        },
+        "decode_peak_allocated": {
+          "median": 16249.74,
+          "min": 16249.74,
+          "max": 16249.74
+        },
+        "decode_peak_reserved": {
+          "median": 16380.0,
+          "min": 16380.0,
+          "max": 16380.0
+        },
+        "e2e_peak_allocated": {
+          "median": 20566.36,
+          "min": 20566.36,
+          "max": 20566.36
+        },
+        "e2e_peak_reserved": {
+          "median": 21380.0,
+          "min": 21380.0,
+          "max": 21380.0
+        }
+      },
+      "tpot_ms": {
+        "median": {
+          "median": 79.962,
+          "min": 79.051,
+          "max": 80.251
+        },
+        "p95": {
+          "median": 97.845,
+          "min": 96.133,
+          "max": 99.123
+        },
+        "p99": {
+          "median": 107.005,
+          "min": 106.883,
+          "max": 107.187
+        }
+      },
+      "latency_ms": {
+        "prefill_ms": {
+          "median": 5086.781,
+          "min": 5061.1,
+          "max": 5505.328
+        },
+        "archive_switch_ms": {
+          "median": 4307.177,
+          "min": 4283.908,
+          "max": 4433.716
+        },
+        "e2e_total_ms": {
+          "median": 12152.49,
+          "min": 12005.87,
+          "max": 12411.5
+        },
+        "t_select_med": {
+          "median": 1.593,
+          "min": 1.589,
+          "max": 1.598
+        },
+        "t_evict_d2h_med": {
+          "median": 3.075,
+          "min": 2.975,
+          "max": 3.104
+        },
+        "t_fetch_ssd_to_ram_med": {
+          "median": 1.422,
+          "min": 1.419,
+          "max": 1.422
+        },
+        "t_fetch_ram_to_hbm_med": {
+          "median": 0.912,
+          "min": 0.912,
+          "max": 0.913
+        },
+        "t_attention_and_mlp_med": {
+          "median": 71.213,
+          "min": 70.731,
+          "max": 72.219
+        },
+        "t_sync_wait_med": {
+          "median": 0.184,
+          "min": 0.183,
+          "max": 0.186
+        }
+      },
+      "tier_rates": {
+        "hbm_hit_rate": {
+          "median": 0.972,
+          "min": 0.972,
+          "max": 0.972
+        },
+        "ram_hit_rate": {
+          "median": 0.022,
+          "min": 0.022,
+          "max": 0.022
+        },
+        "ssd_hit_rate": {
+          "median": 0.007,
+          "min": 0.007,
+          "max": 0.007
+        }
+      },
+      "traffic_mib": {
+        "d2h_mib": {
+          "median": 1993.5,
+          "min": 1993.5,
+          "max": 1993.5
+        },
+        "h2d_mib": {
+          "median": 261.0,
+          "min": 261.0,
+          "max": 261.0
+        },
+        "ram_to_ssd_mib": {
+          "median": 870.75,
+          "min": 870.75,
+          "max": 870.75
+        },
+        "ssd_to_ram_mib": {
+          "median": 60.75,
+          "min": 60.75,
+          "max": 60.75
+        }
+      },
+      "hbm_slot_reuse_count": 118,
+      "fallback_full_steps": 0
+    }
+  ]
+}

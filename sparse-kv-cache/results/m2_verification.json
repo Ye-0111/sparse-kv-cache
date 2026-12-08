@@ -1,0 +1,887 @@
+{
+  "timestamp": "2026-12-06T19:11:10",
+  "model_path": "/models/Qwen3-8B",
+  "dtype": "bfloat16",
+  "seed": 42,
+  "enable_thinking": false,
+  "do_sample": false,
+  "kv_spec": {
+    "num_layers": 36,
+    "num_attention_heads": 32,
+    "num_kv_heads": 8,
+    "head_dim": 128,
+    "block_size": 16,
+    "dtype": "bfloat16"
+  },
+  "pass_gate_m2": true,
+  "gates": {
+    "gate1_8k_skip_blocks": {
+      "gate_name": "gate1_8k_skip_blocks",
+      "description": "8K sequence with sliding_window skips middle blocks; decode HBM peak << prefill HBM peak.",
+      "seq_len": 8192,
+      "decode_steps": 48,
+      "hbm_max_blocks": 64,
+      "ram_max_blocks": 512,
+      "ssd_cache_dir": null,
+      "ssd_io_mode": "o_direct_cold",
+      "sink_blocks": 4,
+      "recent_window_blocks": 28,
+      "alignment": {
+        "exact_token_matches": 49,
+        "total_tokens_compared": 49,
+        "exact_token_match_rate": 1.0,
+        "max_abs_diff_overall": 0.0,
+        "median_max_abs_diff": 0.0,
+        "min_top1_top2_margin": 0.0,
+        "logits_within_margin": true,
+        "selection_mismatch_steps": [],
+        "contains_think_tag": false,
+        "decoded_text_preview": "**Technical Summary of Key Invariants in the Paged Key-Value Cache Architecture:**\n\n1. **Fixed-Size Blocks:**  \n   The cache is organized into fixed-size blocks, ensuring predictable memory allocation and efficient management.\n\n2. **Pre"
+      },
+      "block_boundaries_crossed": {
+        "opened_count": 3,
+        "sealed_count": 3,
+        "opened_steps": [
+          1,
+          17,
+          33
+        ],
+        "sealed_steps": [
+          16,
+          32,
+          48
+        ],
+        "final_total_blocks": 515,
+        "final_total_tokens": 8240,
+        "sealed_blocks_count": 515
+      },
+      "pool_mib": {
+        "hbm_pool_mib": 144.0,
+        "ram_pool_mib": 1152.0
+      },
+      "profiler": {
+        "memory_mib": {
+          "init_allocated_mib": 15773.17,
+          "init_reserved_mib": 15914.0,
+          "prefill_peak_allocated_mib": 18017.23,
+          "prefill_peak_reserved_mib": 18540.0,
+          "post_prefill_allocated_mib": 16925.52,
+          "post_prefill_reserved_mib": 18540.0,
+          "switch_peak_allocated_mib": 16925.52,
+          "switch_peak_reserved_mib": 18540.0,
+          "post_switch_allocated_mib": 15773.52,
+          "post_switch_reserved_mib": 15914.0,
+          "decode_peak_allocated_mib": 15785.56,
+          "decode_peak_reserved_mib": 15936.0,
+          "e2e_peak_allocated_mib": 18017.23,
+          "e2e_peak_reserved_mib": 18540.0
+        },
+        "tier_hits": {
+          "hbm_hits": 1584,
+          "ram_hits": 0,
+          "ssd_hits": 0,
+          "total_lookups": 1584,
+          "hbm_hit_rate": 1.0,
+          "ram_hit_rate": 0.0,
+          "ssd_hit_rate": 0.0
+        },
+        "traffic": {
+          "d2h_blocks": 451,
+          "d2h_bytes": 1064042496,
+          "d2h_mib": 1014.75,
+          "h2d_blocks": 0,
+          "h2d_bytes": 0,
+          "h2d_mib": 0.0,
+          "ram_to_ssd_blocks": 0,
+          "ram_to_ssd_bytes": 0,
+          "ram_to_ssd_mib": 0.0,
+          "ssd_to_ram_blocks": 0,
+          "ssd_to_ram_bytes": 0,
+          "ssd_to_ram_mib": 0.0
+        },
+        "hbm_slot_reuse_count": 3,
+        "hbm_slot_reuse_events_sample": [
+          {
+            "step": 1,
+            "hbm_slot": 4,
+            "evicted_block_id": 452,
+            "new_reason": "new_tail",
+            "new_block_id": 512
+          },
+          {
+            "step": 17,
+            "hbm_slot": 5,
+            "evicted_block_id": 453,
+            "new_reason": "new_tail",
+            "new_block_id": 513
+          },
+          {
+            "step": 33,
+            "hbm_slot": 6,
+            "evicted_block_id": 454,
+            "new_reason": "new_tail",
+            "new_block_id": 514
+          }
+        ],
+        "latency_ms": {
+          "t_prefill_ms": 2188.216,
+          "t_archive_switch_ms": 1754.655,
+          "t_select": {
+            "steps": 48,
+            "median_ms": 0.028,
+            "mean_ms": 0.028,
+            "p95_ms": 0.031,
+            "p99_ms": 0.036,
+            "total_ms": 1.35
+          },
+          "t_evict_d2h": {
+            "steps": 48,
+            "median_ms": 0.0,
+            "mean_ms": 0.025,
+            "p95_ms": 0.255,
+            "p99_ms": 0.408,
+            "total_ms": 1.21
+          },
+          "t_fetch_ssd_to_ram": {
+            "steps": 48,
+            "median_ms": 0.0,
+            "mean_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": 0.0,
+            "total_ms": 0.0
+          },
+          "t_fetch_ram_to_hbm": {
+            "steps": 48,
+            "median_ms": 0.0,
+            "mean_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": 0.0,
+            "total_ms": 0.0
+          },
+          "t_model_forward": {
+            "steps": 48,
+            "median_ms": 70.651,
+            "mean_ms": 71.511,
+            "p95_ms": 75.413,
+            "p99_ms": 79.8,
+            "total_ms": 3432.54
+          },
+          "t_step_total": {
+            "steps": 48,
+            "median_ms": 71.217,
+            "mean_ms": 72.046,
+            "p95_ms": 76.023,
+            "p99_ms": 80.355,
+            "total_ms": 3458.2
+          }
+        }
+      },
+      "tpot": {
+        "median_ms": 72.456,
+        "mean_ms": 73.302,
+        "p95_ms": 77.33,
+        "min_ms": 70.985,
+        "max_ms": 84.653
+      },
+      "assertions": {
+        "exact_token_match_100pct": true,
+        "logits_within_margin": true,
+        "no_think_tag": true,
+        "selection_ids_match_oracle": true,
+        "decode_peak_below_prefill_peak": true,
+        "ram_archive_populated": true
+      },
+      "pass_gate": true
+    },
+    "gate2_partial_tail_cross_boundaries": {
+      "gate_name": "gate2_partial_tail_cross_boundaries",
+      "description": "Partial tail 2055 tokens crossing >=3 block seals and >=3 new block allocations with 100% alignment.",
+      "seq_len": 2055,
+      "decode_steps": 48,
+      "hbm_max_blocks": 32,
+      "ram_max_blocks": 128,
+      "ssd_cache_dir": null,
+      "ssd_io_mode": "o_direct_cold",
+      "sink_blocks": 4,
+      "recent_window_blocks": 16,
+      "alignment": {
+        "exact_token_matches": 49,
+        "total_tokens_compared": 49,
+        "exact_token_match_rate": 1.0,
+        "max_abs_diff_overall": 0.0,
+        "median_max_abs_diff": 0.0,
+        "min_top1_top2_margin": 0.0,
+        "logits_within_margin": true,
+        "selection_mismatch_steps": [],
+        "contains_think_tag": false,
+        "decoded_text_preview": "**Technical Summary of Key Invariants in the Paged Key-Value Cache Architecture:**\n\n1. **Fixed-Size Block Allocation:**  \n   The cache is organized into fixed-size blocks, ensuring predictable memory usage and efficient allocation from a pr"
+      },
+      "block_boundaries_crossed": {
+        "opened_count": 3,
+        "sealed_count": 3,
+        "opened_steps": [
+          10,
+          26,
+          42
+        ],
+        "sealed_steps": [
+          9,
+          25,
+          41
+        ],
+        "final_total_blocks": 132,
+        "final_total_tokens": 2103,
+        "sealed_blocks_count": 131
+      },
+      "pool_mib": {
+        "hbm_pool_mib": 72.0,
+        "ram_pool_mib": 288.0
+      },
+      "profiler": {
+        "memory_mib": {
+          "init_allocated_mib": 15701.12,
+          "init_reserved_mib": 15842.0,
+          "prefill_peak_allocated_mib": 16264.06,
+          "prefill_peak_reserved_mib": 16518.0,
+          "post_prefill_allocated_mib": 15990.41,
+          "post_prefill_reserved_mib": 16518.0,
+          "switch_peak_allocated_mib": 15990.41,
+          "switch_peak_reserved_mib": 16518.0,
+          "post_switch_allocated_mib": 15701.43,
+          "post_switch_reserved_mib": 15842.0,
+          "decode_peak_allocated_mib": 15708.37,
+          "decode_peak_reserved_mib": 15846.0,
+          "e2e_peak_allocated_mib": 16264.06,
+          "e2e_peak_reserved_mib": 16518.0
+        },
+        "tier_hits": {
+          "hbm_hits": 1008,
+          "ram_hits": 0,
+          "ssd_hits": 0,
+          "total_lookups": 1008,
+          "hbm_hit_rate": 1.0,
+          "ram_hit_rate": 0.0,
+          "ssd_hit_rate": 0.0
+        },
+        "traffic": {
+          "d2h_blocks": 100,
+          "d2h_bytes": 235929600,
+          "d2h_mib": 225.0,
+          "h2d_blocks": 0,
+          "h2d_bytes": 0,
+          "h2d_mib": 0.0,
+          "ram_to_ssd_blocks": 0,
+          "ram_to_ssd_bytes": 0,
+          "ram_to_ssd_mib": 0.0,
+          "ssd_to_ram_blocks": 0,
+          "ssd_to_ram_bytes": 0,
+          "ssd_to_ram_mib": 0.0
+        },
+        "hbm_slot_reuse_count": 3,
+        "hbm_slot_reuse_events_sample": [
+          {
+            "step": 10,
+            "hbm_slot": 4,
+            "evicted_block_id": 101,
+            "new_reason": "new_tail",
+            "new_block_id": 129
+          },
+          {
+            "step": 26,
+            "hbm_slot": 5,
+            "evicted_block_id": 102,
+            "new_reason": "new_tail",
+            "new_block_id": 130
+          },
+          {
+            "step": 42,
+            "hbm_slot": 6,
+            "evicted_block_id": 103,
+            "new_reason": "new_tail",
+            "new_block_id": 131
+          }
+        ],
+        "latency_ms": {
+          "t_prefill_ms": 643.226,
+          "t_archive_switch_ms": 528.537,
+          "t_select": {
+            "steps": 48,
+            "median_ms": 0.023,
+            "mean_ms": 0.023,
+            "p95_ms": 0.024,
+            "p99_ms": 0.025,
+            "total_ms": 1.08
+          },
+          "t_evict_d2h": {
+            "steps": 48,
+            "median_ms": 0.0,
+            "mean_ms": 0.023,
+            "p95_ms": 0.224,
+            "p99_ms": 0.37,
+            "total_ms": 1.08
+          },
+          "t_fetch_ssd_to_ram": {
+            "steps": 48,
+            "median_ms": 0.0,
+            "mean_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": 0.0,
+            "total_ms": 0.0
+          },
+          "t_fetch_ram_to_hbm": {
+            "steps": 48,
+            "median_ms": 0.0,
+            "mean_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": 0.0,
+            "total_ms": 0.0
+          },
+          "t_model_forward": {
+            "steps": 48,
+            "median_ms": 70.021,
+            "mean_ms": 70.389,
+            "p95_ms": 72.752,
+            "p99_ms": 75.223,
+            "total_ms": 3378.68
+          },
+          "t_step_total": {
+            "steps": 48,
+            "median_ms": 70.338,
+            "mean_ms": 70.719,
+            "p95_ms": 73.052,
+            "p99_ms": 75.536,
+            "total_ms": 3394.49
+          }
+        }
+      },
+      "tpot": {
+        "median_ms": 71.325,
+        "mean_ms": 71.722,
+        "p95_ms": 74.051,
+        "min_ms": 70.064,
+        "max_ms": 77.333
+      },
+      "assertions": {
+        "exact_token_match_100pct": true,
+        "logits_within_margin": true,
+        "no_think_tag": true,
+        "selection_ids_match_oracle": true,
+        "decode_peak_below_prefill_peak": true,
+        "opened_at_least_3_blocks": true,
+        "sealed_at_least_3_blocks": true
+      },
+      "pass_gate": true
+    },
+    "gate3_constrained_hbm_slot_reuse": {
+      "gate_name": "gate3_constrained_hbm_slot_reuse",
+      "description": "Tight HBM pool (64 blocks) with large sliding window forces repeated physical HBM slot reuse.",
+      "seq_len": 8192,
+      "decode_steps": 80,
+      "hbm_max_blocks": 64,
+      "ram_max_blocks": 512,
+      "ssd_cache_dir": null,
+      "ssd_io_mode": "o_direct_cold",
+      "sink_blocks": 4,
+      "recent_window_blocks": 59,
+      "alignment": {
+        "exact_token_matches": 81,
+        "total_tokens_compared": 81,
+        "exact_token_match_rate": 1.0,
+        "max_abs_diff_overall": 0.0,
+        "median_max_abs_diff": 0.0,
+        "min_top1_top2_margin": 0.0,
+        "logits_within_margin": true,
+        "selection_mismatch_steps": [],
+        "contains_think_tag": false,
+        "decoded_text_preview": "**Technical Summary of Key Invariants in the Paged Key-Value Cache Architecture:**\n\n1. **Fixed-Size Blocks:**  \n   Sequence history is partitioned into fixed-size blocks, ensuring predictable memory allocation and efficient management.\n\n2. "
+      },
+      "block_boundaries_crossed": {
+        "opened_count": 5,
+        "sealed_count": 5,
+        "opened_steps": [
+          1,
+          17,
+          33,
+          49,
+          65
+        ],
+        "sealed_steps": [
+          16,
+          32,
+          48,
+          64,
+          80
+        ],
+        "final_total_blocks": 517,
+        "final_total_tokens": 8272,
+        "sealed_blocks_count": 517
+      },
+      "pool_mib": {
+        "hbm_pool_mib": 144.0,
+        "ram_pool_mib": 1152.0
+      },
+      "profiler": {
+        "memory_mib": {
+          "init_allocated_mib": 15773.17,
+          "init_reserved_mib": 15914.0,
+          "prefill_peak_allocated_mib": 18017.23,
+          "prefill_peak_reserved_mib": 18540.0,
+          "post_prefill_allocated_mib": 16925.52,
+          "post_prefill_reserved_mib": 18540.0,
+          "switch_peak_allocated_mib": 16925.52,
+          "switch_peak_reserved_mib": 18540.0,
+          "post_switch_allocated_mib": 15773.52,
+          "post_switch_reserved_mib": 15914.0,
+          "decode_peak_allocated_mib": 15793.81,
+          "decode_peak_reserved_mib": 15936.0,
+          "e2e_peak_allocated_mib": 18017.23,
+          "e2e_peak_reserved_mib": 18540.0
+        },
+        "tier_hits": {
+          "hbm_hits": 5120,
+          "ram_hits": 0,
+          "ssd_hits": 0,
+          "total_lookups": 5120,
+          "hbm_hit_rate": 1.0,
+          "ram_hit_rate": 0.0,
+          "ssd_hit_rate": 0.0
+        },
+        "traffic": {
+          "d2h_blocks": 453,
+          "d2h_bytes": 1068761088,
+          "d2h_mib": 1019.25,
+          "h2d_blocks": 0,
+          "h2d_bytes": 0,
+          "h2d_mib": 0.0,
+          "ram_to_ssd_blocks": 0,
+          "ram_to_ssd_bytes": 0,
+          "ram_to_ssd_mib": 0.0,
+          "ssd_to_ram_blocks": 0,
+          "ssd_to_ram_bytes": 0,
+          "ssd_to_ram_mib": 0.0
+        },
+        "hbm_slot_reuse_count": 5,
+        "hbm_slot_reuse_events_sample": [
+          {
+            "step": 1,
+            "hbm_slot": 4,
+            "evicted_block_id": 452,
+            "new_reason": "new_tail",
+            "new_block_id": 512
+          },
+          {
+            "step": 17,
+            "hbm_slot": 5,
+            "evicted_block_id": 453,
+            "new_reason": "new_tail",
+            "new_block_id": 513
+          },
+          {
+            "step": 33,
+            "hbm_slot": 6,
+            "evicted_block_id": 454,
+            "new_reason": "new_tail",
+            "new_block_id": 514
+          },
+          {
+            "step": 49,
+            "hbm_slot": 7,
+            "evicted_block_id": 455,
+            "new_reason": "new_tail",
+            "new_block_id": 515
+          },
+          {
+            "step": 65,
+            "hbm_slot": 8,
+            "evicted_block_id": 456,
+            "new_reason": "new_tail",
+            "new_block_id": 516
+          }
+        ],
+        "latency_ms": {
+          "t_prefill_ms": 2190.044,
+          "t_archive_switch_ms": 1738.88,
+          "t_select": {
+            "steps": 80,
+            "median_ms": 0.041,
+            "mean_ms": 0.042,
+            "p95_ms": 0.044,
+            "p99_ms": 0.055,
+            "total_ms": 3.32
+          },
+          "t_evict_d2h": {
+            "steps": 80,
+            "median_ms": 0.0,
+            "mean_ms": 0.024,
+            "p95_ms": 0.359,
+            "p99_ms": 0.401,
+            "total_ms": 1.92
+          },
+          "t_fetch_ssd_to_ram": {
+            "steps": 80,
+            "median_ms": 0.0,
+            "mean_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": 0.0,
+            "total_ms": 0.0
+          },
+          "t_fetch_ram_to_hbm": {
+            "steps": 80,
+            "median_ms": 0.0,
+            "mean_ms": 0.0,
+            "p95_ms": 0.0,
+            "p99_ms": 0.0,
+            "total_ms": 0.0
+          },
+          "t_model_forward": {
+            "steps": 80,
+            "median_ms": 70.77,
+            "mean_ms": 71.117,
+            "p95_ms": 73.065,
+            "p99_ms": 75.422,
+            "total_ms": 5689.33
+          },
+          "t_step_total": {
+            "steps": 80,
+            "median_ms": 71.344,
+            "mean_ms": 71.705,
+            "p95_ms": 73.696,
+            "p99_ms": 76.06,
+            "total_ms": 5736.38
+          }
+        }
+      },
+      "tpot": {
+        "median_ms": 72.56,
+        "mean_ms": 72.853,
+        "p95_ms": 75.223,
+        "min_ms": 71.08,
+        "max_ms": 81.582
+      },
+      "assertions": {
+        "exact_token_match_100pct": true,
+        "logits_within_margin": true,
+        "no_think_tag": true,
+        "selection_ids_match_oracle": true,
+        "decode_peak_below_prefill_peak": true,
+        "hbm_slot_reuse_at_least_4": true
+      },
+      "pass_gate": true
+    },
+    "gate4_cold_ssd_and_ram_swapback": {
+      "gate_name": "gate4_cold_ssd_and_ram_swapback",
+      "description": "4K prompt offloaded to Pinned RAM (16 blk) + O_DIRECT NVMe SSD; exercises cold SSD hits and RAM->HBM swapbacks.",
+      "seq_len": 4096,
+      "decode_steps": 48,
+      "hbm_max_blocks": 32,
+      "ram_max_blocks": 16,
+      "ssd_cache_dir": "/workspace/ssd_cache_m2",
+      "ssd_io_mode": "o_direct_cold",
+      "sink_blocks": 4,
+      "recent_window_blocks": 16,
+      "alignment": {
+        "exact_token_matches": 49,
+        "total_tokens_compared": 49,
+        "exact_token_match_rate": 1.0,
+        "max_abs_diff_overall": 0.0,
+        "median_max_abs_diff": 0.0,
+        "min_top1_top2_margin": 0.25,
+        "logits_within_margin": true,
+        "selection_mismatch_steps": [],
+        "contains_think_tag": false,
+        "decoded_text_preview": "**Technical Summary of Key Invariants:**\n\n1. **Fixed-Size Block Allocation:**  \n   The cache organizes sequence history into fixed-size blocks, ensuring predictable memory usage and efficient allocation from a pre-reserved device memory poo"
+      },
+      "block_boundaries_crossed": {
+        "opened_count": 3,
+        "sealed_count": 3,
+        "opened_steps": [
+          1,
+          17,
+          33
+        ],
+        "sealed_steps": [
+          16,
+          32,
+          48
+        ],
+        "final_total_blocks": 259,
+        "final_total_tokens": 4144,
+        "sealed_blocks_count": 259
+      },
+      "pool_mib": {
+        "hbm_pool_mib": 72.0,
+        "ram_pool_mib": 36.0
+      },
+      "profiler": {
+        "memory_mib": {
+          "init_allocated_mib": 15701.14,
+          "init_reserved_mib": 15842.0,
+          "prefill_peak_allocated_mib": 16823.17,
+          "prefill_peak_reserved_mib": 17126.0,
+          "post_prefill_allocated_mib": 16277.46,
+          "post_prefill_reserved_mib": 17126.0,
+          "switch_peak_allocated_mib": 16277.46,
+          "switch_peak_reserved_mib": 17126.0,
+          "post_switch_allocated_mib": 15701.46,
+          "post_switch_reserved_mib": 15842.0,
+          "decode_peak_allocated_mib": 15711.62,
+          "decode_peak_reserved_mib": 15846.0,
+          "e2e_peak_allocated_mib": 16823.17,
+          "e2e_peak_reserved_mib": 17126.0
+        },
+        "tier_hits": {
+          "hbm_hits": 1154,
+          "ram_hits": 5,
+          "ssd_hits": 14,
+          "total_lookups": 1173,
+          "hbm_hit_rate": 0.9838,
+          "ram_hit_rate": 0.0043,
+          "ssd_hit_rate": 0.0119
+        },
+        "traffic": {
+          "d2h_blocks": 246,
+          "d2h_bytes": 580386816,
+          "d2h_mib": 553.5,
+          "h2d_blocks": 19,
+          "h2d_bytes": 44826624,
+          "h2d_mib": 42.75,
+          "ram_to_ssd_blocks": 225,
+          "ram_to_ssd_bytes": 530841600,
+          "ram_to_ssd_mib": 506.25,
+          "ssd_to_ram_blocks": 14,
+          "ssd_to_ram_bytes": 33030144,
+          "ssd_to_ram_mib": 31.5
+        },
+        "hbm_slot_reuse_count": 22,
+        "hbm_slot_reuse_events_sample": [
+          {
+            "step": 1,
+            "hbm_slot": 4,
+            "evicted_block_id": 228,
+            "new_reason": "new_tail",
+            "new_block_id": 256
+          },
+          {
+            "step": 11,
+            "hbm_slot": 5,
+            "evicted_block_id": 229,
+            "new_reason": "promote_ram",
+            "new_block_id": 215
+          },
+          {
+            "step": 11,
+            "hbm_slot": 6,
+            "evicted_block_id": 230,
+            "new_reason": "promote_ram",
+            "new_block_id": 220
+          },
+          {
+            "step": 17,
+            "hbm_slot": 7,
+            "evicted_block_id": 231,
+            "new_reason": "new_tail",
+            "new_block_id": 257
+          },
+          {
+            "step": 19,
+            "hbm_slot": 8,
+            "evicted_block_id": 232,
+            "new_reason": "promote_ssd",
+            "new_block_id": 25
+          },
+          {
+            "step": 19,
+            "hbm_slot": 9,
+            "evicted_block_id": 233,
+            "new_reason": "promote_ssd",
+            "new_block_id": 40
+          },
+          {
+            "step": 19,
+            "hbm_slot": 10,
+            "evicted_block_id": 234,
+            "new_reason": "promote_ssd",
+            "new_block_id": 55
+          },
+          {
+            "step": 19,
+            "hbm_slot": 11,
+            "evicted_block_id": 235,
+            "new_reason": "promote_ssd",
+            "new_block_id": 70
+          },
+          {
+            "step": 19,
+            "hbm_slot": 12,
+            "evicted_block_id": 236,
+            "new_reason": "promote_ssd",
+            "new_block_id": 85
+          },
+          {
+            "step": 19,
+            "hbm_slot": 13,
+            "evicted_block_id": 237,
+            "new_reason": "promote_ssd",
+            "new_block_id": 100
+          },
+          {
+            "step": 27,
+            "hbm_slot": 14,
+            "evicted_block_id": 238,
+            "new_reason": "promote_ssd",
+            "new_block_id": 115
+          },
+          {
+            "step": 27,
+            "hbm_slot": 15,
+            "evicted_block_id": 239,
+            "new_reason": "promote_ssd",
+            "new_block_id": 130
+          },
+          {
+            "step": 27,
+            "hbm_slot": 16,
+            "evicted_block_id": 240,
+            "new_reason": "promote_ssd",
+            "new_block_id": 145
+          },
+          {
+            "step": 27,
+            "hbm_slot": 5,
+            "evicted_block_id": 215,
+            "new_reason": "promote_ssd",
+            "new_block_id": 160
+          },
+          {
+            "step": 27,
+            "hbm_slot": 6,
+            "evicted_block_id": 220,
+            "new_reason": "promote_ssd",
+            "new_block_id": 175
+          },
+          {
+            "step": 27,
+            "hbm_slot": 8,
+            "evicted_block_id": 25,
+            "new_reason": "promote_ssd",
+            "new_block_id": 180
+          },
+          {
+            "step": 27,
+            "hbm_slot": 9,
+            "evicted_block_id": 40,
+            "new_reason": "promote_ssd",
+            "new_block_id": 195
+          },
+          {
+            "step": 27,
+            "hbm_slot": 10,
+            "evicted_block_id": 55,
+            "new_reason": "promote_ssd",
+            "new_block_id": 205
+          },
+          {
+            "step": 33,
+            "hbm_slot": 11,
+            "evicted_block_id": 70,
+            "new_reason": "new_tail",
+            "new_block_id": 258
+          },
+          {
+            "step": 37,
+            "hbm_slot": 12,
+            "evicted_block_id": 85,
+            "new_reason": "promote_ram",
+            "new_block_id": 25
+          },
+          {
+            "step": 37,
+            "hbm_slot": 13,
+            "evicted_block_id": 100,
+            "new_reason": "promote_ram",
+            "new_block_id": 215
+          },
+          {
+            "step": 37,
+            "hbm_slot": 17,
+            "evicted_block_id": 241,
+            "new_reason": "promote_ram",
+            "new_block_id": 220
+          }
+        ],
+        "latency_ms": {
+          "t_prefill_ms": 1128.958,
+          "t_archive_switch_ms": 1368.645,
+          "t_select": {
+            "steps": 48,
+            "median_ms": 0.027,
+            "mean_ms": 0.027,
+            "p95_ms": 0.031,
+            "p99_ms": 0.046,
+            "total_ms": 1.28
+          },
+          "t_evict_d2h": {
+            "steps": 48,
+            "median_ms": 0.0,
+            "mean_ms": 0.921,
+            "p95_ms": 2.955,
+            "p99_ms": 17.034,
+            "total_ms": 44.19
+          },
+          "t_fetch_ssd_to_ram": {
+            "steps": 48,
+            "median_ms": 0.0,
+            "mean_ms": 0.474,
+            "p95_ms": 0.0,
+            "p99_ms": 11.458,
+            "total_ms": 22.73
+          },
+          "t_fetch_ram_to_hbm": {
+            "steps": 48,
+            "median_ms": 0.0,
+            "mean_ms": 0.164,
+            "p95_ms": 0.876,
+            "p99_ms": 3.167,
+            "total_ms": 7.89
+          },
+          "t_model_forward": {
+            "steps": 48,
+            "median_ms": 70.049,
+            "mean_ms": 70.567,
+            "p95_ms": 72.51,
+            "p99_ms": 74.767,
+            "total_ms": 3387.23
+          },
+          "t_step_total": {
+            "steps": 48,
+            "median_ms": 70.563,
+            "mean_ms": 72.52,
+            "p95_ms": 74.902,
+            "p99_ms": 106.874,
+            "total_ms": 3480.94
+          }
+        }
+      },
+      "tpot": {
+        "median_ms": 71.615,
+        "mean_ms": 73.51,
+        "p95_ms": 75.867,
+        "min_ms": 70.665,
+        "max_ms": 109.183
+      },
+      "assertions": {
+        "exact_token_match_100pct": true,
+        "logits_within_margin": true,
+        "no_think_tag": true,
+        "selection_ids_match_oracle": true,
+        "decode_peak_below_prefill_peak": true,
+        "ram_hits_at_least_2": true,
+        "ssd_hits_at_least_3": true,
+        "ssd_to_ram_at_least_3": true,
+        "ram_to_ssd_positive": true,
+        "ssd_dir_cleaned": true
+      },
+      "pass_gate": true
+    }
+  }
+}

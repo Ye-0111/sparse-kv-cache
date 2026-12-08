@@ -1,0 +1,90 @@
+model_path: /models/Qwen3-8B
+dtype: bfloat16
+seed: 42
+enable_thinking: false
+do_sample: false
+
+kv_spec:
+  num_layers: 36
+  num_attention_heads: 32
+  num_kv_heads: 8
+  head_dim: 128
+  block_size: 16
+  dtype: bfloat16
+
+gates:
+  gate1_8k_skip_blocks:
+    description: "8K sequence with sliding_window skips middle blocks; decode HBM peak << prefill HBM peak."
+    seq_len: 8192
+    decode_steps: 48
+    hbm_max_blocks: 64
+    ram_max_blocks: 512
+    ssd_cache_dir: null
+    ssd_io_mode: o_direct_cold
+    selection_policy: sliding_window
+    eviction_policy: lru
+    sink_blocks: 4
+    recent_window_blocks: 28
+    anchor_block_ids: []
+    step_anchors: []
+
+  gate2_partial_tail_cross_boundaries:
+    description: "Partial tail 2055 tokens crossing >=3 block seals and >=3 new block allocations with 100% alignment."
+    seq_len: 2055
+    decode_steps: 48
+    hbm_max_blocks: 32
+    ram_max_blocks: 128
+    ssd_cache_dir: null
+    ssd_io_mode: o_direct_cold
+    selection_policy: sliding_window
+    eviction_policy: lru
+    sink_blocks: 4
+    recent_window_blocks: 16
+    anchor_block_ids: []
+    step_anchors: []
+
+  gate3_constrained_hbm_slot_reuse:
+    description: "Tight HBM pool (64 blocks) with large sliding window forces repeated physical HBM slot reuse."
+    seq_len: 8192
+    decode_steps: 80
+    hbm_max_blocks: 64
+    ram_max_blocks: 512
+    ssd_cache_dir: null
+    ssd_io_mode: o_direct_cold
+    selection_policy: sliding_window
+    eviction_policy: lru
+    sink_blocks: 4
+    recent_window_blocks: 59
+    anchor_block_ids: []
+    step_anchors: []
+
+  gate4_cold_ssd_and_ram_swapback:
+    description: "4K prompt offloaded to Pinned RAM (16 blk) + O_DIRECT NVMe SSD; exercises cold SSD hits and RAM->HBM swapbacks."
+    seq_len: 4096
+    decode_steps: 48
+    hbm_max_blocks: 32
+    ram_max_blocks: 16
+    ssd_cache_dir: /workspace/ssd_cache_m2
+    ssd_io_mode: o_direct_cold
+    selection_policy: sliding_window
+    eviction_policy: lru
+    sink_blocks: 4
+    recent_window_blocks: 16
+    anchor_block_ids: []
+    step_anchors:
+      - start_step: 10
+        end_step: 17
+        blocks: [215, 220]
+      - start_step: 18
+        end_step: 25
+        blocks: [25, 40, 55, 70, 85, 100]
+      - start_step: 26
+        end_step: 35
+        blocks: [115, 130, 145, 160, 175, 180, 195, 205]
+      - start_step: 36
+        end_step: 42
+        blocks: [215, 220, 25]
+
+outputs:
+  verification_json: /workspace/results/m2_verification.json
+  m2_figure: /workspace/results/figures/m2_verification_summary.png

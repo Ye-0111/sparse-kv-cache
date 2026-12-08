@@ -1,0 +1,62 @@
+model_path: /models/Qwen3-8B
+dtype: bfloat16
+seed: 42
+enable_thinking: false
+do_sample: false
+num_repeats: 3
+ssd_io_mode: o_direct_cold
+
+kv_spec:
+  num_layers: 36
+  num_attention_heads: 32
+  num_kv_heads: 8
+  head_dim: 128
+  block_size: 16
+  dtype: bfloat16
+
+sweep_32k:
+  seq_len: 32768
+  decode_steps: 32
+  streaming_decode_steps: 16
+  ram_40pct_blocks: 820
+  quotas:
+    - label: "100pct"
+      ratio: 1.0
+      hbm_max_blocks: 2080
+      ram_max_blocks: 0
+      use_ssd: false
+    - label: "50pct"
+      ratio: 0.5
+      hbm_max_blocks: 1024
+      ram_max_blocks: 820
+      use_ssd: true
+    - label: "25pct"
+      ratio: 0.25
+      hbm_max_blocks: 512
+      ram_max_blocks: 820
+      use_ssd: true
+    - label: "12.5pct"
+      ratio: 0.125
+      hbm_max_blocks: 256
+      ram_max_blocks: 820
+      use_ssd: true
+
+inflection_aux:
+  - label: "8k"
+    seq_len: 8192
+    decode_steps: 32
+    full_hbm: 544
+    sparse_hbm: 128
+    sparse_ram: 205
+    k_budget_50: 64
+  - label: "16k"
+    seq_len: 16384
+    decode_steps: 32
+    full_hbm: 1088
+    sparse_hbm: 256
+    sparse_ram: 410
+    k_budget_50: 128
+
+outputs:
+  json_path: /workspace/results/exp1_quota_sweep.json
+  csv_path: /workspace/results/exp1_quota_sweep.csv
