@@ -1,0 +1,13 @@
+section,case,seq_len,cold_ttft_ms,restore_ttft_med_ms,speedup,itl_med_ms,bw_mib_s,exact_match_or_recall,ssd_read_gib,notes
+ssd_microbench,scattered_256k_qd1_uncoalesced,1,,196.99,,,731.0,True,,syscalls=576.0
+ssd_microbench,scattered_256k_qd8_uncoalesced,8,,81.42,,,1768.63,True,,syscalls=576.0
+ssd_microbench,coalesced_extent_qd1,1,,83.38,,,1727.07,True,,syscalls=36.0
+ssd_microbench,coalesced_extent_qd4,4,,74.65,,,1928.91,True,,syscalls=36.0
+ssd_microbench,coalesced_extent_qd8,8,,73.89,,,1948.88,True,,syscalls=36.0
+ssd_microbench,coalesced_extent_qd16,16,,74.35,,,1936.9,True,,syscalls=36.0
+ddr_and_exp3,ddr,8192,1745.243,127.406,13.7,36.639,,33/33,0.0879,vram_pk=54903.16MiB
+ddr_and_exp3,ddr,32768,7936.352,409.546,19.38,53.547,,33/33,0.0879,vram_pk=58021.18MiB
+pure_ssd_restore,ssd_o_direct,8192,1876.338,620.696,3.02,36.258,,33/33,17.9385,vram_pk=54887.13MiB
+pure_ssd_restore,ssd_o_direct,32768,8088.685,2428.366,3.33,52.831,,33/33,17.9385,vram_pk=58005.14MiB
+exp3_tiered,16k_6req_3rep,18432,4875.113,800.14,6.09,,,1.0,,session_med=25521.51ms
+ddr_overflow_ssd,4x24k_1.41G_ddr,25088,7494.242,1980.188,3.78,,261.15,1.0,24.7324,clean_drops=1414

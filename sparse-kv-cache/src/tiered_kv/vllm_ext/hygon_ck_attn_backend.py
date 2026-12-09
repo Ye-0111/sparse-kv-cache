@@ -17,6 +17,7 @@ import os
 from contextlib import nullcontext
 from typing import Any, Dict, List, Optional, Tuple, Type
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 from torch.nn.attention.bias import causal_lower_right
@@ -191,6 +192,7 @@ class HygonCKFlashAttentionMetadataBuilder(FlashAttentionMetadataBuilder):
         meta = super().build_for_cudagraph_capture(common_attn_metadata)
         # Never enter dynamic Python prefill routing during HIPGraph capture (_dummy_run)
         meta.hygon_req_plans = None  # type: ignore[attr-defined]
+        meta.hygon_p3_capture = True  # type: ignore[attr-defined]
         return meta
 
     def can_run_in_cudagraph(
@@ -206,6 +208,31 @@ class HygonCKFlashAttentionMetadataBuilder(FlashAttentionMetadataBuilder):
         common_attn_metadata: CommonAttentionMetadata,
     ) -> FlashAttentionMetadata:
         meta = super().build(common_prefix_len, common_attn_metadata)
+        num_reqs = common_attn_metadata.num_reqs
+        if hasattr(self, "runner") and getattr(self.runner, "_hygon_p3_planner", None) is not None:
+            meta.hygon_p3_capture = False  # type: ignore[attr-defined]
+            req_ids = list(self.runner.input_batch.req_ids[:num_reqs])
+            meta.hygon_p3_req_ids = req_ids  # type: ignore[attr-defined]
+            q_starts = self.runner.query_start_loc_np[: num_reqs + 1].copy()
+            s_lens = self.runner.seq_lens_np[:num_reqs].copy()
+            meta.hygon_p3_q_starts_np = q_starts  # type: ignore[attr-defined]
+            meta.hygon_p3_seq_lens_np = s_lens  # type: ignore[attr-defined]
+            meta.hygon_p3_num_computed_np = s_lens - (q_starts[1:] - q_starts[:-1])  # type: ignore[attr-defined]
+            meta.hygon_p3_block_table_np = (  # type: ignore[attr-defined]
+                self.block_table.get_cpu_tensor()[:num_reqs].numpy().copy()
+            )
+            meta.hygon_p3_block_table_gpu = meta.block_table  # type: ignore[attr-defined]
+            reqs_map = getattr(self.runner, "requests", {})
+            meta.hygon_p3_prompt_lens_np = np.array(  # type: ignore[attr-defined]
+                [
+                    len(reqs_map[rid].prompt_token_ids)
+                    if rid in reqs_map
+                    else int(meta.hygon_p3_seq_lens_np[i])  # type: ignore[attr-defined]
+                    for i, rid in enumerate(req_ids)
+                ],
+                dtype=np.int32,
+            )
+
         min_q_len = _get_min_ck_qlen()
         if (
             common_attn_metadata.max_query_len > min_q_len
@@ -213,7 +240,6 @@ class HygonCKFlashAttentionMetadataBuilder(FlashAttentionMetadataBuilder):
             and hasattr(self.runner, "query_start_loc_np")
             and hasattr(self.runner, "seq_lens_np")
         ):
-            num_reqs = common_attn_metadata.num_reqs
             plans = _plan_requests_from_cpu_arrays(
                 self.runner.query_start_loc_np[: num_reqs + 1],
                 self.runner.seq_lens_np[:num_reqs],
@@ -258,6 +284,32 @@ class HygonCKFlashAttentionImpl(FlashAttentionImpl):
         if attn_metadata is None:
             return output
 
+        p3_planner = getattr(self, "_hygon_p3_planner", None)
+        if p3_planner is not None and getattr(attn_metadata, "hygon_p3_capture", False):
+            return output
+        if (
+            p3_planner is not None
+            and not getattr(attn_metadata, "hygon_p3_capture", False)
+            and hasattr(attn_metadata, "hygon_p3_req_ids")
+            and isinstance(kv_cache, (tuple, list))
+            and len(kv_cache) == 2
+            and kv_cache[0].numel() > 0
+        ):
+            return p3_planner.handle_layer_forward(
+                layer_idx=getattr(layer, "_hygon_layer_idx", 0),
+                query=query,
+                key=key,
+                value=value,
+                kv_cache=(kv_cache[0], kv_cache[1]),
+                attn_metadata=attn_metadata,
+                output=output,
+                scale=self.scale,
+                alibi_slopes=self.alibi_slopes,
+                kv_cache_dtype=self.kv_cache_dtype,
+                k_scale=layer._k_scale,
+                v_scale=layer._v_scale,
+            )
+
         req_plans: Optional[List[ReqPlan]] = getattr(attn_metadata, "hygon_req_plans", None)
         use_local_attn = (
             self.use_irope
@@ -298,13 +350,18 @@ class HygonCKFlashAttentionImpl(FlashAttentionImpl):
             out_dec = output if output.shape[0] == n else output[:n]
             max_s = attn_metadata.max_seq_len
             max_k = 0 if max_s > self._pa_zero_maxk_threshold else max_s
+            bt_pa = (
+                attn_metadata.block_table
+                if attn_metadata.block_table.is_contiguous()
+                else attn_metadata.block_table.contiguous()
+            )
             _fa2_cuda.paged_attention(
                 out_dec,
                 q_dec.unsqueeze(1),
                 key_cache,
                 value_cache,
                 self.scale,
-                attn_metadata.block_table,
+                bt_pa,
                 attn_metadata.seq_lens,
                 self.alibi_slopes,
                 self.kv_cache_dtype,
@@ -394,13 +451,16 @@ class HygonCKFlashAttentionImpl(FlashAttentionImpl):
                     if q_slice.stride(-1) != 1:
                         q_slice = q_slice.contiguous()
                     max_k = 0 if s_len > self._pa_zero_maxk_threshold else s_len
+                    bt_row = attn_metadata.block_table[req_idx : req_idx + 1]
+                    if not bt_row.is_contiguous():
+                        bt_row = bt_row.contiguous()
                     _fa2_cuda.paged_attention(
                         output[q0:q1],
                         q_slice.unsqueeze(1),
                         key_cache,
                         value_cache,
                         self.scale,
-                        attn_metadata.block_table[req_idx : req_idx + 1],
+                        bt_row,
                         attn_metadata.seq_lens[req_idx : req_idx + 1],
                         self.alibi_slopes,
                         self.kv_cache_dtype,

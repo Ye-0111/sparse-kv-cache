@@ -3,9 +3,21 @@
 from __future__ import annotations
 
 import os
-from typing import Any, Optional
+import weakref
+from typing import Any, List, Optional
 
 _INSTALLED: bool = False
+_ACTIVE_P3_PLANNERS: List[Any] = []
+
+
+def clear_p3_planners() -> None:
+    """Close and release all active Stage P3 planners."""
+    while _ACTIVE_P3_PLANNERS:
+        p = _ACTIVE_P3_PLANNERS.pop()
+        try:
+            p.close()
+        except Exception:
+            pass
 
 
 def validate_or_default_hygon_block_size(
@@ -191,11 +203,209 @@ def install_hygon_vllm_optimizations() -> bool:
     RocmPlatform.get_attn_backend_cls = _hygon_get_attn_backend_cls  # type: ignore[method-assign]
     attn_selector._cached_get_attn_backend.cache_clear()
 
+    # 4. Register HygonTieredKVConnector lazily for Stage P2/P3 KVConnectorBase_V1 offloading
+    from vllm.distributed.kv_transfer.kv_connector.factory import KVConnectorFactory
+
+    if "HygonTieredKVConnector" not in KVConnectorFactory._registry:
+        KVConnectorFactory.register_connector(
+            "HygonTieredKVConnector",
+            "tiered_kv.vllm_ext.vllm_tiered_connector",
+            "HygonTieredKVConnector",
+        )
+
+    # 5. Install dynamic Stage P3 Hybrid-2 Asymmetric KV + Global Single-Layer LRU Planner hooks
+    # Activated at engine creation only when HYGON_P3_SPARSE_ENABLE=1.
+    import vllm.v1.core.kv_cache_utils as kv_cache_utils
+    import vllm.v1.engine.core as engine_core_mod
+    import vllm.v1.worker.gpu_model_runner as gpu_runner_mod
+    from vllm.model_executor.models.utils import extract_layer_index
+    from vllm.utils import cdiv
+    from vllm.v1.kv_cache_interface import KVCacheConfig, KVCacheTensor
+
+    orig_get_kv_cache_config = kv_cache_utils.get_kv_cache_config
+
+    def _hygon_p3_get_kv_cache_config(
+        vllm_config: Any,
+        kv_cache_spec: dict[str, Any],
+        available_memory: int,
+    ) -> KVCacheConfig:
+        from tiered_kv.vllm_ext.global_lru_planner import parse_p3_env_config
+        from tiered_kv.vllm_ext.subblock_summary import SubBlockSummaryIndex
+
+        cfg = parse_p3_env_config()
+        if not cfg["enabled"] or not kv_cache_utils.is_kv_cache_type_uniform(kv_cache_spec):
+            return orig_get_kv_cache_config(vllm_config, kv_cache_spec, available_memory)
+
+        kv_cache_utils.check_enough_kv_cache_memory(vllm_config, kv_cache_spec, available_memory)
+        layer_names = sorted(
+            kv_cache_spec.keys(),
+            key=extract_layer_index,
+        )
+        n_layers = len(layer_names)
+        dense_k = min(max(1, cfg["dense_first_k"]), n_layers)
+        if n_layers <= dense_k:
+            return orig_get_kv_cache_config(vllm_config, kv_cache_spec, available_memory)
+
+        page_size = kv_cache_utils.get_uniform_page_size(kv_cache_spec)
+        block_size = int(vllm_config.cache_config.block_size)
+        min_v = cdiv(int(vllm_config.model_config.max_model_len), block_size) + 4
+        v_blocks = max(min_v, int(cfg["max_virtual_blocks"]))
+
+        first_spec = kv_cache_spec[layer_names[0]]
+        n_sparse = n_layers - dense_k
+        index_bytes = SubBlockSummaryIndex.bytes_for_blocks(
+            v_blocks,
+            num_sparse_layers=n_sparse,
+            num_kv_heads=int(first_spec.num_kv_heads),
+            head_dim=int(first_spec.head_size),
+        )
+        dense_bytes = dense_k * v_blocks * page_size
+        overhead_bytes = int(cfg["headroom_gib"] * (1024 ** 3))
+
+        if cfg["hot_pool_slots_override"] > 0:
+            p_hot = int(cfg["hot_pool_slots_override"])
+        else:
+            rem_bytes = available_memory - dense_bytes - index_bytes - overhead_bytes
+            if rem_bytes < page_size * 512:
+                raise ValueError(
+                    f"Insufficient GPU memory for Stage P3 asymmetric layout: "
+                    f"avail={available_memory / (1024**3):.2f} GiB, dense={dense_bytes / (1024**3):.2f} GiB, "
+                    f"index={index_bytes / (1024**3):.2f} GiB"
+                )
+            p_hot = rem_bytes // page_size
+
+        kv_cache_tensors = [
+            KVCacheTensor(size=v_blocks * page_size, shared_by=[ln])
+            for ln in layer_names[:dense_k]
+        ]
+        kv_cache_tensors.append(
+            KVCacheTensor(size=p_hot * page_size, shared_by=layer_names[dense_k:])
+        )
+        kv_cache_config = KVCacheConfig(
+            num_blocks=v_blocks,
+            kv_cache_tensors=kv_cache_tensors,
+            kv_cache_groups=kv_cache_utils.create_kv_cache_group_specs(
+                kv_cache_spec, [layer_names]
+            ),
+        )
+        max_conc = kv_cache_utils.get_max_concurrency_for_kv_cache_config(
+            vllm_config, kv_cache_config
+        )
+        logger.info(
+            "Stage P3 Asymmetric KV: V=%d (%.2fx @ %d tok), P_hot=%d (%.2f GiB), "
+            "dense_layers=%d, sparse_layers=%d, subblock_idx=%.2f GiB",
+            v_blocks,
+            max_conc,
+            int(vllm_config.model_config.max_model_len),
+            p_hot,
+            (p_hot * page_size) / (1024 ** 3),
+            dense_k,
+            n_sparse,
+            index_bytes / (1024 ** 3),
+        )
+        logger.info(
+            "Maximum concurrency for %s tokens per request: %.2fx",
+            f"{int(vllm_config.model_config.max_model_len):,}",
+            max_conc,
+        )
+        return kv_cache_config
+
+    kv_cache_utils.get_kv_cache_config = _hygon_p3_get_kv_cache_config
+    engine_core_mod.get_kv_cache_config = _hygon_p3_get_kv_cache_config
+
+    GPUModelRunner = gpu_runner_mod.GPUModelRunner
+    orig_init_kv_cache = GPUModelRunner.initialize_kv_cache
+    orig_update_states = GPUModelRunner._update_states
+
+    def _hygon_p3_init_kv_cache(self: Any, kv_cache_config: Any) -> None:
+        orig_init_kv_cache(self, kv_cache_config)
+        from tiered_kv.vllm_ext.global_lru_planner import (
+            GlobalSingleLayerLRUPlanner,
+            parse_p3_env_config,
+        )
+
+        cfg = parse_p3_env_config()
+        if not cfg["enabled"] or len(kv_cache_config.kv_cache_tensors) < 2:
+            self._hygon_p3_planner = None
+            return
+
+        fwd_ctx = self.compilation_config.static_forward_context
+        layer_names = sorted(
+            kv_cache_config.kv_cache_groups[0].layer_names,
+            key=extract_layer_index,
+        )
+        n_layers = len(layer_names)
+        dense_k = min(max(1, cfg["dense_first_k"]), n_layers)
+        if n_layers <= dense_k:
+            self._hygon_p3_planner = None
+            return
+
+        v_blocks = int(kv_cache_config.num_blocks)
+        sparse_head_cache = self.kv_caches[dense_k]
+        p_hot = int(sparse_head_cache[0].shape[0])
+        mc = self.model_config
+        cc = self.cache_config
+        pc = self.parallel_config
+
+        planner = GlobalSingleLayerLRUPlanner(
+            num_layers=n_layers,
+            dense_first_k=dense_k,
+            max_virtual_blocks=v_blocks,
+            hot_pool_slots=p_hot,
+            block_size=int(cc.block_size),
+            num_kv_heads=int(mc.get_num_kv_heads(pc)),
+            num_q_heads=int(mc.get_num_attention_heads(pc)),
+            head_dim=int(mc.get_head_size()),
+            dtype=mc.dtype,
+            device=self.device,
+            k_budget=cfg["k_budget"],
+            sink_blocks=cfg["sink_blocks"],
+            recent_blocks=cfg["recent_blocks"],
+            tail_warmup_tokens=cfg["tail_warmup_tokens"],
+            enable_lookahead_prefetch=cfg["enable_lookahead_prefetch"],
+            ddr_max_slots=cfg["ddr_max_slots"],
+            ssd_max_slots=cfg["ssd_max_slots"],
+            ssd_cache_dir=cfg["ssd_cache_dir"],
+            ssd_queue_depth=cfg["ssd_queue_depth"],
+            ssd_io_mode=cfg["ssd_io_mode"],
+            max_num_reqs=int(self.scheduler_config.max_num_seqs),
+            max_prefill_blocks=max(64, (int(mc.max_model_len) // int(cc.block_size)) + 8),
+            stats_out_path=cfg["stats_out_path"],
+            cleanup_ssd_on_close=True,
+            tag=f"vllm_{os.getpid()}",
+        )
+        planner.bind_hot_kv_cache(sparse_head_cache)
+        for l_idx, l_name in enumerate(layer_names):
+            attn_mod = fwd_ctx.get(l_name)
+            if attn_mod is None:
+                continue
+            attn_mod._hygon_layer_idx = l_idx
+            if l_idx >= dense_k and hasattr(attn_mod, "impl"):
+                attn_mod.impl._hygon_p3_planner = planner
+        self._hygon_p3_planner = planner
+        _ACTIVE_P3_PLANNERS.append(planner)
+        weakref.finalize(self, planner.close)
+
+    def _hygon_p3_update_states(self: Any, scheduler_output: Any) -> None:
+        planner = getattr(self, "_hygon_p3_planner", None)
+        if planner is not None:
+            for req_id in scheduler_output.finished_req_ids:
+                req_st = self.requests.get(req_id)
+                extra = req_st.block_ids[0] if (req_st is not None and req_st.block_ids) else None
+                planner.release_request(req_id, extra_vblks=extra)
+        orig_update_states(self, scheduler_output)
+        if planner is not None:
+            planner.update_peak_active_requests(len(self.requests))
+
+    GPUModelRunner.initialize_kv_cache = _hygon_p3_init_kv_cache  # type: ignore[method-assign]
+    GPUModelRunner._update_states = _hygon_p3_update_states  # type: ignore[method-assign]
+
     _INSTALLED = True
     return True
 
 
 __all__ = [
+    "clear_p3_planners",
     "install_hygon_vllm_optimizations",
     "validate_or_default_hygon_block_size",
 ]

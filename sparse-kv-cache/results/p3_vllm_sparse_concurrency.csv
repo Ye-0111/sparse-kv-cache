@@ -1,0 +1,8 @@
+section,case,concurrency_or_ctx,peak_simultaneous_reqs,ttft_med_ms,step1_itl_med_ms,itl_med_ms,agg_tok_per_s,step1_hbm_hit_rate,decode_h2d_mib_per_req,ssd_write_gib,fact_recall,notes
+tail_ablation,warmup_0,32k_1req,1,16942.906,1284.496,785.545,1.25,0.2184,5297.75,0.0,,warmup_blks=0
+tail_ablation,warmup_64,32k_1req,1,18716.576,985.228,787.897,1.25,0.6831,4936.0,0.0,,warmup_blks=2720
+exp2_quality,p3_16k,16384,1,8809.93,926.104,770.779,,0.7191,12246.35,0.0,0.8333,"F=0.8,M=0.9,B=0.8"
+exp2_quality,p3_32k,32768,1,14282.372,917.994,789.334,,0.7068,18237.35,0.0,0.8333,"F=0.8,M=0.9,B=0.8"
+concurrency_wall,native_p1_16req,16,7,85794.664,9160.092,165.611,4.53,,,,,"wall=169.627s,vram_pk=60492.74MiB"
+concurrency_wall,stage_p3_16way,16,16,155184.868,20394.149,1964.341,3.1,0.7081,9074.109,42.1875,0.8333,"wall=619.618s,vram_pk=59008.77MiB"
+concurrency_wall,stage_p3_20way,20,20,251852.166,31181.893,2914.584,2.63,0.7081,12811.337,59.1875,0.8333,"wall=913.343s,vram_pk=59009.78MiB"
