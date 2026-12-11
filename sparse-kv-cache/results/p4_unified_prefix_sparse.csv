@@ -1,0 +1,9 @@
+mode,label,match_or_kv_gib,ttft_med_ms,recall,ssd_read_gib_or_wall_s,peak_simultaneous,vram_peak_mib
+mode1,ddr,33,2957.2,0.8333,0.0,,25609.81
+mode1,ssd_exact,33,4312.68,0.8333,4.4912,,25597.79
+mode1,ssd_sparse,,2743.49,0.8333,1.312,,24797.58
+mode2,round1_cold_8way,,82130.621,1.0,,8,28850.8
+mode2,round2_reuse_8way,,22204.503,1.0,15.2397,8,30238.23
+mode3,dense_p2_util_0.85,37.7666,14708.26,1.0,54.253,8,59264.44
+mode3,dense_p2_util_0.37,6.9258,54423.21,1.0,115.36,1,26294.28
+mode3,unified_p4_util_0.37,6.4113,19487.3,1.0,71.396,8,28828.79

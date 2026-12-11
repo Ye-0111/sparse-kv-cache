@@ -1,6 +1,6 @@
 # 项目交接文档（Handoff）
 
-> **交接时点摘要**：项目已完成 M0–M4 分层稀疏 KV-Cache 原型验证、海光 DCU 基线 `vLLM`（`0.9.2+das.opt1.dtk25042`）全面对比、**Stage P1（V1/V0 Hygon CK FlashAttention Prefill + 直通 PagedAttention Decode + `block_size=64` 护栏，11/11 Pass Gate）**、**Stage P2（Flat 单文件 `O_DIRECT` + Extent 合并 High-QD SSD I/O + `KVConnectorBase_V1` 三级异步分层连接器，10/10 Pass Gate）**，以及 **Stage P3（`Hybrid-2` 非对称 KV + `4×16`仿射 INT8 子块索引 + 全局单层 Exact-LRU + 尾部 64-token 预热 + 1 层确定性前瞻 + 独享 DDR/`O_DIRECT` SSD 溢出，9/9 Pass Gate、16 路与 20 路 32K 同时在线且 Exp-2 召回率保持 `0.8333`、单请求 H2D 较 M4 最高降低 `34.00×`、`31/31` 全量单元测试、图表与实测报告归档）**。P1→P3 总路线核心研发与验收目标已全部达成；后续若继续推进（如更大规模 24+ 路或 Prefix Cache 联合稀疏），仍沿用 **方案 A（`gpu_memory_utilization=0.85` 礼貌等待空闲后运行）** 与工作区非侵入式扩展规范。
+> **交接时点摘要**：项目已完成 M0–M4 原型验证、海光 DCU 基线 `vLLM` 对比、**Stage P1（`11/11` Pass Gate）**、**Stage P2（`10/10` Pass Gate）**、**Stage P3（`9/9` Pass Gate）**，以及 **Stage P4（跨请求前缀三级缓存 P2 + 并发单层稀疏池 P3 深度融合：`HygonUnifiedSparseKVConnector` / `UnifiedTieredSparseHub` / `UnifiedPrefixSparsePlanner`，`10/10` Pass Gate 全通过；32K 稀疏前缀恢复提速 `6.33×` 且 SSD 读盘降 `3.42×`；`1.5 GiB` DDR 硬溢出 8 路 RAG 复用提速 `3.70×` 且 `dirty_spills=0`；同负载 `0.368` 低显存对照节省 `29.72 GiB` 峰值显存、`8/8` 同时在线且完成耗时比低显存 Dense 快 `1.62×`、`recall=1.0`，全仓 `36/36` 单元测试通过、图表与中文报告归档）**。下一步规划为 **Stage P5**：在同海光 `K100_AI` 与同负载下与 **LMCache** 及 **vLLM 原生 KV Offloading** 开展严格横向对照（确保输出一致与 TTFT 接近前提下的显存效率优势）。继续工作仍严格遵循方案一（工作区非侵入式扩展）与方案 A（GPU 礼貌等待空闲）。
 
 ---
 
@@ -9,11 +9,13 @@
 ### 1.1 项目最终目标
 在 **海光 C86 + 海光 K100_AI DCU（64 GiB HBM）+ 主机 RAM（64 GiB 级）+ 本地 SSD** 硬件平台上，针对 `Qwen3-8B`（BF16）长上下文推理场景，构建“**HBM → Pinned CPU RAM → SSD（`O_DIRECT`）**”三层分级稀疏 KV-Cache 与异构搬运优化方案，使单卡或有限显存能够支撑长序列与高并发低时延推理，并与海光定制 `vLLM` 形成正交叠加。
 
-### 1.2 当前工作阶段与范围（`VLLM_OPTIMIZATION_PLAN.md`：P1 → P3）
-根据 [VLLM_OPTIMIZATION_PLAN.md](./VLLM_OPTIMIZATION_PLAN.md) 与用户选定的**方案一（工作区非侵入式动态扩展）**，当前总路线拆分为三个递进阶段：
+### 1.2 当前工作阶段与范围（`VLLM_OPTIMIZATION_PLAN.md`：P1 → P5）
+根据 [VLLM_OPTIMIZATION_PLAN.md](./VLLM_OPTIMIZATION_PLAN.md) 与用户选定的**方案一（工作区非侵入式动态扩展）**，当前总路线演进为五个递进阶段：
 1. **Stage P1（已完成并全部验收通过）**：解决海光 DCU 上 `vLLM` V1 引擎 Prefill 过慢（`438.21 s` @ 32K）及 V0 引擎 `block_size=16` 静默输出损坏与硬件利用率不足的问题——在工作区实现连续 HND 布局的 PyTorch CK FlashAttention Prefill 后端、纯解码直通 `flash_attn_2_cuda.paged_attention`（`>8K` 自适应 `max_seqlen_k=0`）快速路径，并强制/默认 `block_size=64`（详见 [src/tiered_kv/vllm_ext/hygon_ck_attn_backend.py](./src/tiered_kv/vllm_ext/hygon_ck_attn_backend.py) 与 [src/tiered_kv/vllm_ext/__init__.py](./src/tiered_kv/vllm_ext/__init__.py)）。
 2. **Stage P2（已完成并全部验收通过）**：融合 MiniMax `MFlashKV` 核心搬运策略，围绕 `vLLM` V1 的 `KVConnectorBase_V1` 实现单文件扁平 `O_DIRECT` + Extent 合并分散-聚集 SSD 存储（[src/tiered_kv/vllm_ext/flat_ssd_io.py](./src/tiered_kv/vllm_ext/flat_ssd_io.py)）与两阶段异步流水线三层卸载连接器 `HygonTieredKVConnector`（[src/tiered_kv/vllm_ext/vllm_tiered_connector.py](./src/tiered_kv/vllm_ext/vllm_tiered_connector.py)）。
 3. **Stage P3（已完成并全部验收通过）**：将 `Hybrid-2`（前 2 层密集常驻 HBM + 后 34 稀疏层共享全局单层 Exact-LRU 热池 `P_hot`）、`4×16` 仿射 INT8 子块摘要索引（[src/tiered_kv/vllm_ext/subblock_summary.py](./src/tiered_kv/vllm_ext/subblock_summary.py)）、Prefill 尾部 64-token Query 预热、1 层确定性前瞻与 4 KiB Pinned DDR ↔ 扁平 `O_DIRECT` SSD 独享溢出后端（[src/tiered_kv/vllm_ext/global_lru_planner.py](./src/tiered_kv/vllm_ext/global_lru_planner.py)）正交集成进 `vLLM` V1 调度执行链路（`HYGON_P3_SPARSE_ENABLE=1`），在单卡 64 GiB `K100_AI` 上将 32K 同时在线并发从 `7` 路突破至 **`16` 路与 `20` 路（总需求 `90.0 GiB`）** 且召回率保持 **`0.8333`**。
+4. **Stage P4（已完成并全部验收通过）**：将 P2 跨请求内容哈希前缀缓存（延迟 Clean-Evict 三级卸载与 SSD 溢出）与 P3 `Hybrid-2` 全局单层稀疏池彻底融合为唯一运行时（[src/tiered_kv/vllm_ext/p4_unified_sparse_connector.py](./src/tiered_kv/vllm_ext/p4_unified_sparse_connector.py)，`HYGON_P4_UNIFIED_ENABLE=1`），消除“前缀全量恢复浪费”与“前缀/解码两套池割裂”。实测通过 **`10/10` Pass Gate**：32K SSD 稀疏前缀恢复较全量恢复减盘读 **`3.42×`**、TTFT 降为 **`2.74 s`**（`recall=0.8333`）；`1.5 GiB` DDR 硬溢出 `8` 路 RAG 首字加速 **`3.70×`**（`dirty_spills=0`）；同任务 `0.368` 低显存对比下 KV+索引池压缩 **`5.89×`**（**节省 `29.72 GiB` 峰值显存**），保持 **`8/8` 同时在线** 且总完成耗时较低显存 Dense 快 **`1.62×`**（首字快 **`2.79×`**、`recall=1.0`）。
+5. **Stage P5（规划中 / 尚未实现与测试）**：在同等硬件、同等任务与保证输出精度/TTFT 接近的前提下，开展 **Stage P4 融合方案 vs `LMCache` vs `vLLM` 原生 KV Offloading** 的横向对比基准，实证显存效率优势（详见 `§3.2` 与 [VLLM_OPTIMIZATION_PLAN.md](./VLLM_OPTIMIZATION_PLAN.md)）。
 
 ### 1.3 明确不在当前范围内的事项
 - **不得**更换硬件资源、要求硬件升级或修改宿主机内核/驱动/系统级软件。
@@ -43,6 +45,7 @@
 - **Stage P1 性能/召回 Pass Gate 达成情况（`11/11 全部实测通过`）**：结果已固化在 [results/p1_vllm_ck_optimization.json](./results/p1_vllm_ck_optimization.json) 与 [results/p1_vllm_ck_optimization.csv](./results/p1_vllm_ck_optimization.csv)（32K TTFT：`9.36 s` Full-Prefill / `12.10 s` Chunked-2048；32K Decode ITL：`52.17 ms` / `52.53 ms <= 53.0 ms`；512 & 8K 对齐 `33/33`；Exp-2 召回 `0.8333`；Exp-3 Prefix Cache `4.81 s -> 755.7 ms`，召回 `1.0`）。
 - **Stage P2 性能/校验 Pass Gate 达成情况（`10/10 全部实测通过`）**：结果已固化在 [results/p2_vllm_tiered_connector.json](./results/p2_vllm_tiered_connector.json) 与 [results/p2_vllm_tiered_connector.csv](./results/p2_vllm_tiered_connector.csv)（Coalesced `QD=8` `O_DIRECT` 读 `1,948.88 MiB/s`；32K Tier-1 DDR 恢复 `409.55 ms` / `19.38×`、Tier-2 纯 SSD 恢复 `2,428.37 ms` / `3.33×`，均 `33/33` 一致；Exp-3 分层恢复 `800.14 ms` / 召回 `1.0`；`4×24K` DDR 溢出触发 `24.7324 GiB` `O_DIRECT` 读盘，`1,980.19 ms` 命中 / `3.78×` / 召回 `1.0`，`clean_evict_drops=1,414`、`dirty_evict_spills=0`）。
 - **Stage P3 性能/召回/并发 Pass Gate 达成情况（`9/9 全部实测通过`）**：结果已固化在 [results/p3_vllm_sparse_concurrency.json](./results/p3_vllm_sparse_concurrency.json) 与 [results/p3_vllm_sparse_concurrency.csv](./results/p3_vllm_sparse_concurrency.csv)（`4×16` INT8 索引 32K `140.27 MiB` = `3.22%` 稀疏 KV / `3.04%` 36L KV、针块召回 `1.0` vs `bs=64` `0.8333`；64-token 尾预热将 Step-1 命中率从 `0.2184` 升至 `0.6831`、全质量阶段 `0.7106`、Step-1 ITL `1.30×`；`16K`/`32K` Exp-2 在 `1.0 GiB` 热池下均保持 `0.8333` 召回；并发压测打破原生 `7` 路天花板实现 **`16/16`（`mean_recall=0.8333`、`H2D=9,074.11 MiB/req` 较 M4 减 `34.00×`、稳态命中 `88.94%`、`SSD 写 42.19 GiB`）** 与 **`20/20`（`mean_recall=0.8333`、`H2D=12,811.34 MiB/req` 较 M4 减 `24.08×`、稳态命中 `84.28%`、`SSD 写 59.19 GiB` / `读 162.60 GiB`）**，`gen_releases=18,506`、`hot_pool_tail_slots=0`、SSD 残留 `0`）。
+- **Stage P4 性能/融合/低显存对比 Pass Gate 达成情况（`10/10 全部实测通过`）**：结果已固化在 [results/p4_unified_prefix_sparse.json](./results/p4_unified_prefix_sparse.json) 与 [results/p4_unified_prefix_sparse.csv](./results/p4_unified_prefix_sparse.csv)（Mode 1：`ddr`/`ssd_exact` 8K 均 `33/33`，32K `ssd_sparse` 将 Prefill SSD 读盘 `4.4912 -> 1.3120 GiB` 减 `3.42×`、TTFT `17,379.33 -> 2,743.49 ms` 快 `6.33×`、`recall=0.8333`；Mode 2：`1.5 GiB` DDR 硬溢出 `8` 路 RAG 复用 TTFT `82,130.62 -> 22,204.50 ms` 快 `3.70×`、实盘读 `15.2397 GiB`、`clean_evict_drops=263,338`、`dirty_evict_spills=0`、`peak_sim=8/8`、`recall=1.0`；Mode 3：`8 × (24K+1K), 256 步` 下 Config C（`gpu_util=0.368`）KV+索引 `6.4113 GiB` vs Config A（`0.85`）`37.7666 GiB` 缩减 `5.89×`、峰值显存 `28,828.79 MiB` vs `59,264.44 MiB` 省 **`29.72 GiB`**、保持 `8/8` 在线 vs Config B（`0.368` Dense）`1/8` 排队、整轮耗时 `71.396 s` vs `115.360 s` 快 **`1.62×`**、TTFT 中位数 `19,487.30 ms` vs `54,423.21 ms` 快 **`2.79×`**、SSD 读盘 `3.7229 GiB` vs `16.1719 GiB` 减 **`4.34×`**、`steady_hbm_hit_rate=99.94%`、`recall=1.0`、`hbm_evictions=162`，收尾 `.bin` 与尾块泄漏均 `0`）。
 
 ---
 
@@ -99,8 +102,28 @@
      - 已撰写中文实测报告 [exe_files/p3_vllm_sparse_concurrency_explanation.md](./exe_files/p3_vllm_sparse_concurrency_explanation.md)。
      - 已确认临时物理 SSD 缓存目录 `/workspace/logs/p2_ssd_cache` 与 `/workspace/logs/p3_ssd_cache` 已彻底清理，无任何 `.bin` 残留。
 
-### 3.2 尚未开始的工作（可选后续方向）
-- P1–P3 原定路线图模块与 Pass Gate 已全部完成并通过验收；后续如有需要，可扩展至 24–32 路极高并发压测、Prefix Cache 与 P3 全局稀疏协同或更多长上下文数据集验证。
+6. **Stage P4 实现、实机验收与报告归档（已全部完成）**：
+   - 扩展核心模块：
+     - [src/tiered_kv/vllm_ext/p4_unified_sparse_connector.py](./src/tiered_kv/vllm_ext/p4_unified_sparse_connector.py)：实现统一连接器 `HygonUnifiedSparseKVConnector`、三层单层存储后端 `UnifiedTieredSparseHub`（含 `_ddr_has_ssd` 向量化 DDR 淘汰与晋升、哈希摘要持久化 `save_summary_slice`/`load_summary_slice`、`Ref-LRU` Clean-Evict）及统一规划器 `UnifiedPrefixSparsePlanner`（含虚拟块回收 `unbind_virtual_blocks`/`rebind_virtual_blocks`、`_select_sparse_prefix_blocks` 精确尾+子序列 z-norm 稀疏前缀选择、`64`-token 尾预热、及 Decode `stride >= 64` 阶外 `+1` 封口尾块滚动更新）。
+     - [src/tiered_kv/vllm_ext/__init__.py](./src/tiered_kv/vllm_ext/__init__.py)：按需通过 `HYGON_P4_UNIFIED_ENABLE=1` 注册 `"HygonUnifiedSparseKVConnector"` 并接入 `_hygon_p3_get_kv_cache_config` / `EngineCore` / `GPUModelRunner`（未设扩展环境变量时零影响）。
+     - [tests/test_p4_unified_prefix_sparse.py](./tests/test_p4_unified_prefix_sparse.py)：5 项 P4 专项单测（隔离性与注册、Ref-LRU Clean-Evict 与摘要恢复、虚拟块回收零串扰、精确 vs 稀疏前缀 Prefill 与 1-token 后缀边界、并发共享前缀 batched sparse decode 含 `stride=4` 一致性），全仓总计 **36 项单元测试全部通过**。
+   - 实机评测、可视化与清理核验：
+     - [scripts/bench_p4_unified_prefix_sparse.py](./scripts/bench_p4_unified_prefix_sparse.py)：完整跑通 Mode 1（`ddr`/`ssd_exact`/`ssd_sparse`）、Mode 2（`8` 路 RAG 硬溢出复用）与 Mode 3（`gpu_util=0.85` Dense vs `0.368` Dense vs `0.368` P4，含 `_wait_ssd_writes_settled` 消除 prime 后后台写竞争），日志 [logs/p4_unified_prefix_sparse_bench.log](./logs/p4_unified_prefix_sparse_bench.log)。
+     - 产出汇总 [results/p4_unified_prefix_sparse.json](./results/p4_unified_prefix_sparse.json) 与 [results/p4_unified_prefix_sparse.csv](./results/p4_unified_prefix_sparse.csv)（`pass_gate_p4 = True`，**`10/10` 全部通过**）。
+     - [scripts/plot_results.py](./scripts/plot_results.py) 已新增 `plot_p4_unified()` 并支持 `--stage p4`，生成 [results/figures/p4_unified_prefix_sparse.png](./results/figures/p4_unified_prefix_sparse.png)（已目视核查无重叠遮挡且数值与实测对齐）。
+     - 已撰写中文实测报告 [exe_files/p4_unified_prefix_sparse_explanation.md](./exe_files/p4_unified_prefix_sparse_explanation.md)。
+     - 已验证 `/workspace/logs` 无 `p4_ssd_cache` 或任何 `.bin` 缓存文件残留。
+
+### 3.2 未完成工作、待确认项与下一步 Stage P5 规划（尚未验证）
+- **Stage P5（规划待执行）：Stage P4 融合方案与 `LMCache`、`vLLM` 原生 KV Offloading 同负载横向显存对比**：
+  - **实验设计方向**：在海光 `K100_AI` + `Qwen3-8B` BF16、确定性采样（`do_sample=False`、`enable_thinking=False`、`seed=42`）、完全一致的长上下文前缀复用与高并发请求队列及同等 `DDR`/`SSD` 外部资源上限下，分别运行：
+    1. Stage P4 融合引擎（`HygonUnifiedSparseKVConnector`）
+    2. **LMCache**（工业界主流前缀与 CPU/磁盘分级缓存方案）
+    3. **`vLLM` 原生 KV Offloading**（镜像 `vllm 0.9.2` 或可控内置连接器基线）
+    在**输出结果与任务准确率一致、TTFT 与端到端延迟接近（或更优）**的前提下，重点横向评测 **HBM 峰值显存占用、常驻 KV 池规模、同显存配额下可同时在线并发路数（是否排队或 OOM）、DDR 命中率与 SSD 实盘读写量**。
+  - **尚未验证的内容与阻塞/需用户确认事项**：
+    - 容器镜像 `k100-study-migraphx:5.1.0-dtk25.04.2-v1` 内是否已安装 `lmcache`、其版本是否兼容 ROCm `DTK-25.04.2` 与 `vllm 0.9.2+das.opt1.dtk25042` 的 V1 `KVConnectorBase_V1` 接口，以及 `vllm 0.9.2` 内置可选原生 Offloading 连接器（如 `OffloadingConnector` / `LMCacheConnectorV1` 等）在当前镜像中的实际可用性，**均尚未实测验证**。
+    - 若需安装 `lmcache` 或编译其 ROCm 扩展，涉及共享/容器依赖变更，启动 Stage P5 编码前须先只读探查容器环境并将方案与影响提交用户确认，遵守 `AGENTS.md` §4.3 约定。
 
 ---
 
@@ -113,6 +136,7 @@
 | V0 `block_size` 保护策略 | 通过 `validate_or_default_hygon_block_size` 在海光平台默认 `block_size=64`，显式传 `block_size=16` 时抛出显式异常阻断。 | 允许 V0 + `block_size=16` 运行：基线实测证实其发生静默输出损坏（`1/33` 匹配，Exp-2 召回 `0.0`，见 [v0_bs16_bug_graph.json](./logs/vllm_parts/v0_bs16_bug_graph.json)）。 | **已确认** |
 | SSD 分级与卸载架构演进 | 将 MiniMax `MFlashKV` 的“统一扁平 SSD 文件 + 两阶段异步 `O_DIRECT` + chunked 卸载 + `KVConnectorBase_V1` + Clean-Evict + Ref-LRU”在 Stage P2 落地，并在 Stage P3 融合 `Hybrid-2` 全局单层 Exact-LRU 与 `4×16` INT8 子块摘要突破高并发墙。 | 直接把现有单机 Python M2/M3 原型硬塞入 `vLLM` 内部、或跨 36 层捆绑搬运（导致 M4 `308,522.25 MiB` H2D 放大）。 | **P2 & P3 均已实测通过** |
 | Stage P3 `paged_attention` 页表连续性与 Slab 内存布局 | 1. 向 ROCm `_fa2_cuda.paged_attention` 传入严格行连续 `(bsz, k_out + 1)` 的 `block_table`（[global_lru_planner.py](./src/tiered_kv/vllm_ext/global_lru_planner.py) 与 [hygon_ck_attn_backend.py](./src/tiered_kv/vllm_ext/hygon_ck_attn_backend.py) 加连续性守卫）；<br>2. `allocate_aligned_pinned_bytes` 先尝试精确大小申请并校验 4K 对齐（[flat_ssd_io.py](./src/tiered_kv/vllm_ext/flat_ssd_io.py)）。 | 1. 传入 `stride(0)=82 != size(1)=81` 的切片：海光 `flash_attn 2.6.1` Kernel 按 `size(1)` 索引导致 `B≥2` 中第 2 起请求输出崩溃（`row 1 max diff=1.171875`）；<br>2. 无条件申请 `2 GiB + 4096`：触发 PyTorch `CachingHostAllocator` 对 2 的幂向上翻倍至 `4 GiB/slab`，导致宿主 RAM OOM。 | **已确认并实测根除** |
+| Stage P4 P2+P3 统一融合与低显存并发调度关键设计 | 1. 单一融合引擎 `HygonUnifiedSparseKVConnector` + `UnifiedTieredSparseHub` + `UnifiedPrefixSparsePlanner`，以 `50/50` 精确尾+z-norm 进行稀疏前缀按需回填，并用 `_ddr_has_ssd` 向量化管理 DDR Clean-Evict；<br>2. `rebind_virtual_blocks` 使用连续 `stack(axis=0)`+GPU 转置、`meta.req_sealed_hashes` 增量下发、及 Decode `stride >= 64` 阶外 `+1` 封口尾块滚动进 `recent_blocks`（保持 `P_hot` 稳定）；<br>3. Mode 3 `prime` 后引入 `_wait_ssd_writes_settled()` 等待异步写盘静默再计时 `burst`。 | 1. 保留两套独立 HBM/DDR/SSD 池或重启重选整前缀：会在低显存（`0.368`）下产生 `6,036` 次 HBM 驱逐并丢失 `16.4 s`；<br>2. 仅靠最后 1 个 Query 选稀疏前缀：多词条实体如 `FOXTROT`（Split tokens）易被挤出预算；<br>3. `max_num_batched_tokens=8192` 或增大 `k_budget=48`：在 Mode 2/3 低显存下会引发 DDR in-flight pin 耗尽或热池震荡。 | **已确认并 10/10 实测通过**（`hbm_evictions` `6,036 -> 162`，稳态命中 **`99.94%`**，零同步调用 `8,059 / 8,738`，召回 **`1.0`**） |
 | Stage P2 `O_DIRECT` 高队列深度与分散-聚集实现 | 通过 `ctypes` 绑定 `libc.so.6` 的 `preadv64`/`pwritev64`（释放 GIL）配合 `ThreadPoolExecutor(max_workers=queue_depth)` 与连续 LBA 合并（`≤ 4 MiB`），在 `/workspace/logs/p2_ssd_cache` 物理 `ext4` NVMe 盘上实现真正高 QD 零拷贝冷读（`1,948.88 MiB/s`）。 | 1. **把 SSD 缓存放在 `/tmp`**：实查容器 `/tmp` 为内存盘 `tmpfs`，非真实 NVMe 磁盘。<br>2. **依赖 `libaio`/`liburing` 或 Python 串行 256K `read`**：容器缺少 `libaio`/`liburing`；串行未合并 `O_DIRECT` 仅 `731.00 MiB/s`。 | **已确认** |
 | Stage P2 DDR 溢出清理与环保护 | 采用异步 Clean-Evict（`dirty_evict_spills=0`）并在复用 `load_ring` 前等待 `_load_done_events[layer_idx - 1].synchronize()`；BF16 随机张量逐比特对齐测试统一比较 `.view(torch.int16)` 规避随机 NaN 干扰。 | 同步阻塞式脏逐出或无事件保护复用 staging ring；用 `torch.equal` 直接比较随机 `int16.view(bfloat16)`（NaN 导致假失败）。 | **已确认** |
 | Stage P1 Decode 路径选择 | 在 `HygonCKFlashAttentionImpl.forward` 中为纯解码（`max_query_len == 1`）与混合短请求（`q_len == 1`）增加**直通 `_fa2_cuda.paged_attention` 快速路径**，并在 `max_seqlen_k > 8192` 时传 `max_seqlen_k=0`。36 层实测消除分段 HIPGraph 下的 `varlen` 包装与切分惩罚（`32K` Decode ITL 从 `54.35–54.83 ms` 降至 **`52.17–52.53 ms`**，且逐比特误差 **`0.0`**）。 | 1. **仅通过 `super().forward -> vllm_flash_attn_varlen_func` 解码**：32K Decode ITL 为 `54.35–54.83 ms`，略超 `53.0 ms` 门禁。<br>2. **V1 强开 `full_cuda_graph=True`**：`GPUModelRunner._dummy_run` 对 `num_tokens > 1` 传入 `max_query_len=num_tokens` 且未初始化多请求 `query_start_loc`，存在图捕获隐患。 | **已确认** |
@@ -123,15 +147,22 @@
 ## 5. 验证情况
 
 ### 5.1 已完成且通过的验证
-1. **工作区与容器离线单元测试全集（含 M1–M4 与 Stage P1–P3，最终回归）**
+1. **工作区与容器离线单元测试全集（含 M1–M4 与 Stage P1–P4，最新回归）**
    - 运行位置：`/home/cics/zmy/sparse-kv-cache`（通过 `./scripts/run_in_dcu.sh` 进入 `k100-study-migraphx:5.1.0-dtk25.04.2-v1` 容器）
    - 前提：容器镜像可用、`/models` 已挂载且外层显式清除 `HYGON_VLLM_EXT_ENABLE`。
    - 执行命令：
      ```bash
      ./scripts/run_in_dcu.sh bash -lc 'env -u HYGON_VLLM_EXT_ENABLE pytest -v tests/'
      ```
-   - 实际结果：**`31 passed, 3 warnings in 21.20s`**，退出码 `0`（包含 M1–M4 的 18 项、[tests/test_p1_hygon_vllm_ck.py](./tests/test_p1_hygon_vllm_ck.py) 的 5 项、[tests/test_p2_tiered_connector.py](./tests/test_p2_tiered_connector.py) 的 3 项，以及 [tests/test_p3_sparse_lru.py](./tests/test_p3_sparse_lru.py) 的 5 项测试）。
-2. **Stage P3 实机端到端基准、9 项 Pass Gate 与绘图/清理验收（已完成并通过）**
+   - 实际结果：**`36 passed, 3 warnings in 23.37s`**（并将于交付前再次核验回归），退出码 `0`（包含 M1–M4 的 18 项、[tests/test_p1_hygon_vllm_ck.py](./tests/test_p1_hygon_vllm_ck.py) 的 5 项、[tests/test_p2_tiered_connector.py](./tests/test_p2_tiered_connector.py) 的 3 项、[tests/test_p3_sparse_lru.py](./tests/test_p3_sparse_lru.py) 的 5 项，以及 [tests/test_p4_unified_prefix_sparse.py](./tests/test_p4_unified_prefix_sparse.py) 的 5 项测试）。
+2. **Stage P4 实机端到端基准、10 项 Pass Gate 与绘图/清理验收（已完成并通过）**
+   - 执行记录：[logs/p4_unified_prefix_sparse_bench.log](./logs/p4_unified_prefix_sparse_bench.log)，汇总输出 [results/p4_unified_prefix_sparse.json](./results/p4_unified_prefix_sparse.json) 与 [results/p4_unified_prefix_sparse.csv](./results/p4_unified_prefix_sparse.csv)（运行时长 `39m6s`，退出码 `0`）。
+   - 实测结论（`pass_gate_p4 = True`，**`10/10` 全通过**）：
+     - **Mode 1（32K 语义等价与稀疏前缀恢复）**：`ddr`（`8K` `33/33`，`32K` `16,391.03 -> 2,957.20 ms`，`recall=0.8333`）；`ssd_exact`（`8K` `33/33`，`32K` `17,379.33 -> 4,312.68 ms`，Prefill SSD 读 `4.4912 GiB`，`recall=0.8333`）；`ssd_sparse`（`32K` `17,930.59 -> 2,743.49 ms` / 较冷算快 `6.33×`，Prefill SSD 读 **`1.3120 GiB`** 削减 **`3.42×`**，跳过 `13,022` 块，`recall=0.8333`）；
+     - **Mode 2（`4×24K` 共享前缀 `1.5 GiB` DDR 硬溢出 `8` 路 RAG）**：Round 1 冷盘 `wall=189.650 s`，`ttft_med=82,130.621 ms`，`recall=1.0`，写盘 `14.625 GiB`；Round 2 跨请求复用 `wall=85.074 s`，`ttft_med=22,204.503 ms`（提速 **`3.70×`**），盘读 **`15.2397 GiB`**，累计 **`clean_evict_drops=263,338`**、**`dirty_evict_spills=0`**、`peak_simultaneous=8/8`、Step-1/稳态 HBM 命中 `81.33%` / `95.49%`、`recall=1.0`；
+     - **Mode 3（同负载 `8 × (24K+1K), 256 步生成` 横向低显存对照，`low_gpu_utilization=0.368`、`DDR=12 GiB`、`SSD=34 GiB`）**：Config A（`0.85` Dense P2）KV 池 `37.7666 GiB`、峰值 VRAM `59,264.44 MiB`（`57.875 GiB`）、`8/8`、耗时 `54.253 s`、TTFT `14,708.26 ms`、`recall=1.0`；Config B（`0.368` Dense P2）KV 池 `6.9258 GiB`、峰值 `26,294.28 MiB`（`25.678 GiB`）、被迫 **`1/8` 排队**、耗时 **`115.360 s`**、TTFT **`54,423.21 ms`**、SSD 读 `16.1719 GiB`、`recall=1.0`；Config C（`0.368` P4 融合）KV 仅 `5.5381 GiB`（含 `894.2 MiB` 索引合计 **`6.4113 GiB`**，对比 A 缩减 **`5.89×`**）、峰值 **`28,828.79 MiB`（`28.153 GiB`，节省 `29.72 GiB`）**、保持 **`8/8` 同时在线**、耗时 **`71.396 s`（快 `1.62×`）**、TTFT **`19,487.30 ms`（快 `2.79×`）**、SSD 读 **`3.7229 GiB`（减 `4.34×`）**、`steady_hbm_hit_rate=99.94%`、`hbm_evictions=162`、`recall=1.0`。
+   - 执行 `./scripts/run_in_dcu.sh python3 scripts/plot_results.py --stage p4` 生成 [results/figures/p4_unified_prefix_sparse.png](./results/figures/p4_unified_prefix_sparse.png) 并目视检查无重叠遮挡、坐标从 0 线性起始；撰写 [exe_files/p4_unified_prefix_sparse_explanation.md](./exe_files/p4_unified_prefix_sparse_explanation.md)；核验 `remaining_bin_files: []`。
+3. **Stage P3 实机端到端基准、9 项 Pass Gate 与绘图/清理验收（已完成并通过）**
    - 执行记录：[logs/p3_sparse_concurrency_bench.log](./logs/p3_sparse_concurrency_bench.log)，分片位于 `logs/p3_parts/`，汇总输出 [results/p3_vllm_sparse_concurrency.json](./results/p3_vllm_sparse_concurrency.json) 与 [results/p3_vllm_sparse_concurrency.csv](./results/p3_vllm_sparse_concurrency.csv)。
    - 实测结论（`pass_gate_p3 = True`，**`9/9` 全通过**）：
      - **`index_microbench`**：32K `512` 块 34 层 `4×16` INT8 摘要仅 **`140.27 MiB`**（占稀疏 KV **`3.22%`**、36L KV **`3.04%`**），`10,752` 块仅 **`2,945.6 MiB`**；`k_budget=80` 针块召回 **`1.0000`（`6/6`）** 优于 `bs=64`（`0.8333`）；`B=1` / `B=20` 34 层打分分别为 **`29.376 ms`** / **`37.944 ms`**；
@@ -162,8 +193,9 @@
      - M1–M4：`Hybrid-2` 32K 召回 `0.6667`、TF NLL `0.001`、value-span 命中 `98.94%`；`dynamic_per_layer` 16K 召回 `0.8333`（但存在 `516.9×`/`779.1×` H2D 放大，已作为 P3 优化靶点）。
      - `vLLM` 基线：V1 Triton `bs=16`（32K TTFT `438.21 s`，Decode `49.32 ms`，`37.51 GiB` KV 池下 `8.27x` 并发，Exp-2 召回 `0.8333`）；V0 ROCmFlashAttn `bs=64`（32K TTFT `92.46 s`，Decode `50.73 ms`，`33/33` 匹配，召回 `0.8333`；prefix cache `26.38 s -> 833.7 ms` = `31.6x`，召回 `1.0`）；V0 `bs=16`（静默错误：`1/33` 匹配，召回 `0.0`）。
 
-### 5.2 待关注操作规范
-- 原定 Stage P1 → P3 已全部完成验收；如继续增量开发与压测，请维持无副作用隔离校验及 `block_size=64` / `block_table` 连续性等已验证护栏。
+### 5.2 待关注操作规范与尚未验证边界
+- **Stage P4 收尾完成后的未验证范围（Stage P5）**：Stage P1 → P4 全部验收通过，但与 **`LMCache`** 及 **`vLLM` 原生 KV Offloading** 的同负载横向对比（Stage P5）尚未开始，容器内 `lmcache` 是否已安装及 ROCm/`vllm 0.9.2` 接口兼容性尚未检查。
+- 原定与新增融合路线 Stage P1 → P4 已全部完成验收；如继续增量开发与压测，请维持无副作用隔离校验及 `block_size=64` / `block_table` 连续性等已验证护栏。
 - **Shell 管道陷阱提示**：所有实机长耗时执行如用 `python3 ... | tee log`，**必须**显式加上 `set -o pipefail;`，避免 `tee` 掩盖 Python 非零退出码。
 
 ### 5.3 可复现验证命令模板
@@ -172,11 +204,16 @@
    cat /sys/class/drm/card1/device/mem_info_vram_used
    ```
    （正常彻底空闲时约为 `2150400` bytes ≈ `2.05 MiB`；外部 `k3s` 任务激活时会升至约 `1.69–1.73 GiB`。）
-2. **离线单元与隔离性回归测试（无需占用大量显存，随时可复现）**：
+2. **离线单元与隔离性回归测试（无需占用大量显存，随时可复现，应为 36 passed）**：
    ```bash
    ./scripts/run_in_dcu.sh bash -lc 'env -u HYGON_VLLM_EXT_ENABLE pytest -v tests/'
    ```
-3. **Stage P3 实机基准复现命令（可选，`--mode all` 全流程或 `--force` 强制重跑所有分片）**：
+3. **Stage P4 实机基准复现命令（可选，`--mode all` 全流程重跑）**：
+   - 运行前提：`/home/cics/zmy/models` 可读；物理 NVMe 目录 `/workspace/logs/p4_ssd_cache` 自动建删；在容器内启用 `HYGON_VLLM_EXT_ENABLE=1` 并显式带 `set -o pipefail;`：
+     ```bash
+     ./scripts/run_in_dcu.sh bash -lc 'set -o pipefail; HYGON_VLLM_EXT_ENABLE=1 python3 scripts/bench_p4_unified_prefix_sparse.py --mode all 2>&1 | tee logs/p4_unified_prefix_sparse_bench.log'
+     ```
+4. **Stage P3 实机基准复现命令（可选，`--mode all` 全流程或 `--force` 强制重跑所有分片）**：
    - 运行前提：`/home/cics/zmy/models` 可读；物理 NVMe 目录 `/workspace/logs/p3_ssd_cache` 自动建删；在容器内启用 `HYGON_VLLM_EXT_ENABLE=1` 并显式带 `set -o pipefail;`：
      ```bash
      ./scripts/run_in_dcu.sh bash -lc 'set -o pipefail; HYGON_VLLM_EXT_ENABLE=1 python3 scripts/bench_p3_full_system.py --mode all 2>&1 | tee logs/p3_sparse_concurrency_bench.log'
@@ -199,7 +236,7 @@
 接手者应按以下顺序阅读关键文档与代码（注：路径可能随 P2/P3 演进，但目前均已存在于工作区根目录基准下）：
 
 1. **规划与实验全景（必读）**
-   - [VLLM_OPTIMIZATION_PLAN.md](./VLLM_OPTIMIZATION_PLAN.md)：Stage P1 → P3 总规划、MiniMax `MFlashKV` 策略吸收明细、各阶段 Pass Gate 定义。
+   - [VLLM_OPTIMIZATION_PLAN.md](./VLLM_OPTIMIZATION_PLAN.md)：Stage P1 → P5 总规划（含已完成 Stage P4 与待启动 Stage P5 横向对比）、MiniMax `MFlashKV` 策略吸收明细、各阶段 Pass Gate 定义。
    - [EXPERIMENT_PLAN.md](./EXPERIMENT_PLAN.md)：M0–M4 原始实验设定、KV Cache 容量公式与硬性评测规则。
    - [results/EXPERIMENT_SUMMARY.md](./results/EXPERIMENT_SUMMARY.md)：M0–M4 量化结果、Recall/NLL 与 `dynamic_per_layer` 带宽瓶颈结论。
    - [exe_files/vllm_comparison_explanation.md](./exe_files/vllm_comparison_explanation.md)：海光 `vLLM` 基线表现（V1 Triton vs V0 `bs=64` vs V0 `bs=16` 损坏）与正交定位解释。
@@ -221,10 +258,14 @@
    - [src/tiered_kv/vllm_ext/global_lru_planner.py](./src/tiered_kv/vllm_ext/global_lru_planner.py)：`SingleLayerBackingStore`（惰性 4K 对齐 Pinned DDR Slab + 合并 `O_DIRECT` Flat SSD）与 `GlobalSingleLayerLRUPlanner`（`Hybrid-2` 全局单层 Exact-LRU、`O(1)` 世代释放、2-layer 热端保护、1 层确定性前瞻与连续 `paged_attention` 调度）。
    - [tests/test_p3_sparse_lru.py](./tests/test_p3_sparse_lru.py)：Stage P3 索引/预热/LRU-SSD 溢出/`B=3` batched parity 单测。
    - [scripts/bench_p3_full_system.py](./scripts/bench_p3_full_system.py)：Stage P3 实机全套基准与 9 项 Pass Gate 评测脚本；日志 [logs/p3_sparse_concurrency_bench.log](./logs/p3_sparse_concurrency_bench.log)、结果 [results/p3_vllm_sparse_concurrency.json](./results/p3_vllm_sparse_concurrency.json) / [results/p3_vllm_sparse_concurrency.csv](./results/p3_vllm_sparse_concurrency.csv)、图表 [results/figures/p3_vllm_sparse_concurrency.png](./results/figures/p3_vllm_sparse_concurrency.png)、解读 [exe_files/p3_vllm_sparse_concurrency_explanation.md](./exe_files/p3_vllm_sparse_concurrency_explanation.md)。
+4b. **Stage P4 统一融合扩展实现（当前最新核心入口）**
+   - [src/tiered_kv/vllm_ext/p4_unified_sparse_connector.py](./src/tiered_kv/vllm_ext/p4_unified_sparse_connector.py)：`UnifiedTieredSparseHub`、`UnifiedPrefixSparsePlanner`、`HygonUnifiedSparseKVConnector`（将 P2 跨请求内容哈希前缀分级卸载与 P3 `Hybrid-2` 全局单层稀疏池、`4×16` 摘要按需前缀复用及阶外尾块滚动融合为一体）。
+   - [tests/test_p4_unified_prefix_sparse.py](./tests/test_p4_unified_prefix_sparse.py)：Stage P4 5 项核心集成与边界单元测试（隔离注册、Ref-LRU 摘要恢复、虚拟块回收零串扰、稀疏前缀 Prefill、并发 batched sparse decode）。
+   - [scripts/bench_p4_unified_prefix_sparse.py](./scripts/bench_p4_unified_prefix_sparse.py)：Stage P4 实机全套基准与 10 项 Pass Gate 评测脚本；日志 [logs/p4_unified_prefix_sparse_bench.log](./logs/p4_unified_prefix_sparse_bench.log)、结果 [results/p4_unified_prefix_sparse.json](./results/p4_unified_prefix_sparse.json) / [results/p4_unified_prefix_sparse.csv](./results/p4_unified_prefix_sparse.csv)、图表 [results/figures/p4_unified_prefix_sparse.png](./results/figures/p4_unified_prefix_sparse.png)、解读 [exe_files/p4_unified_prefix_sparse_explanation.md](./exe_files/p4_unified_prefix_sparse_explanation.md)。
 5. **运行脚本、基线数据与当前日志**
    - [scripts/run_in_dcu.sh](./scripts/run_in_dcu.sh)：容器启动封装（镜像 `k100-study-migraphx:5.1.0-dtk25.04.2-v1`、挂载 `/workspace` 与 `/models`、设置 `PYTHONPATH=/workspace/src`）。
    - [scripts/bench_p1_vllm_ck.py](./scripts/bench_p1_vllm_ck.py)：重点符号 `_assert_gpu_idle`、`_build_engine_p1`、`run_p1_latency_mode`、`run_p1_prefix_cache_mode`、`evaluate_pass_gate_p1`、`write_p1_csv`。
-   - [scripts/plot_results.py](./scripts/plot_results.py)：已支持 `--stage p1` / `--stage p2` / `--stage p3`，生成 [results/figures/p1_vllm_ck_prefill_speedup.png](./results/figures/p1_vllm_ck_prefill_speedup.png)、[results/figures/p2_vllm_tiered_connector.png](./results/figures/p2_vllm_tiered_connector.png) 与 [results/figures/p3_vllm_sparse_concurrency.png](./results/figures/p3_vllm_sparse_concurrency.png)。
+   - [scripts/plot_results.py](./scripts/plot_results.py)：已支持 `--stage p1` / `--stage p2` / `--stage p3` / `--stage p4` / `--stage all`，生成 [results/figures/p1_vllm_ck_prefill_speedup.png](./results/figures/p1_vllm_ck_prefill_speedup.png)、[results/figures/p2_vllm_tiered_connector.png](./results/figures/p2_vllm_tiered_connector.png)、[results/figures/p3_vllm_sparse_concurrency.png](./results/figures/p3_vllm_sparse_concurrency.png) 与 [results/figures/p4_unified_prefix_sparse.png](./results/figures/p4_unified_prefix_sparse.png)。
    - [exe_files/p1_vllm_ck_prefill_explanation.md](./exe_files/p1_vllm_ck_prefill_explanation.md)：Stage P1 实测验收中文报告。
    - [logs/p1_vllm_ck_bench.log](./logs/p1_vllm_ck_bench.log) / [results/p1_vllm_ck_optimization.json](./results/p1_vllm_ck_optimization.json) / [results/p1_vllm_ck_optimization.csv](./results/p1_vllm_ck_optimization.csv)：Stage P1 全量实机运行日志与结构化结果。
    - [results/vllm_comparison.json](./results/vllm_comparison.json) / [results/vllm_comparison.csv](./results/vllm_comparison.csv) / [logs/vllm_parts/v0_bs16_bug_graph.json](./logs/vllm_parts/v0_bs16_bug_graph.json)：基线对照数据。
@@ -237,10 +278,10 @@
 ## 7. 接手后的行动顺序
 
 1. **核对项目现状（强制第一步）**：
-   - 确认工作区仍非 Git 仓库且 Stage P1/P2/P3 全套产出（[results/p1_vllm_ck_optimization.json](./results/p1_vllm_ck_optimization.json)、[results/p2_vllm_tiered_connector.json](./results/p2_vllm_tiered_connector.json)、[results/p3_vllm_sparse_concurrency.json](./results/p3_vllm_sparse_concurrency.json)、三张简体中文对比图及三份中文解读报告）完整在位，且 `/workspace/logs/` 下无 `p2_ssd_cache`、`p3_ssd_cache` 或 `.bin` 残留。
-   - 跑一次无副作用回归测试 `./scripts/run_in_dcu.sh bash -lc 'env -u HYGON_VLLM_EXT_ENABLE pytest -v tests/'`，确认 **`31 passed`** 成立。
-2. **明确后续可选推进方向（等待用户新指令）**：
-   - 目前 M0–M4 原型验证与 Stage P1–P3 `vLLM V1` 生产级集成均已完成并全项达标；后续可按用户需求扩展更大并发规模（24–32+ 路）、Prefix Cache 与 Stage P3 联合稀疏调度，或直接基于三阶段成果整理论文与工程交付。
+   - 确认工作区仍非 Git 仓库且 Stage P1/P2/P3/P4 全套产出（[results/p1_vllm_ck_optimization.json](./results/p1_vllm_ck_optimization.json)、[results/p2_vllm_tiered_connector.json](./results/p2_vllm_tiered_connector.json)、[results/p3_vllm_sparse_concurrency.json](./results/p3_vllm_sparse_concurrency.json)、[results/p4_unified_prefix_sparse.json](./results/p4_unified_prefix_sparse.json)、四张简体中文对比图及四份中文解读报告）完整在位，且 `/workspace/logs/` 下无 `p2_ssd_cache`、`p3_ssd_cache`、`p4_ssd_cache` 或 `.bin` 残留。
+   - 跑一次无副作用回归测试 `./scripts/run_in_dcu.sh bash -lc 'env -u HYGON_VLLM_EXT_ENABLE pytest -v tests/'`，确认 **`36 passed`** 成立。
+2. **启动 Stage P5 前的环境只读探查与用户确认**：
+   - 进入容器只读检查 `python3 -c "import lmcache"` 与 `vllm 0.9.2` 内置 `KVConnectorFactory` 可用连接器名称；若缺失 `lmcache` 或存在 ROCm/`vllm 0.9.2` 接口兼容问题，先向用户报告查明情况与安装/适配建议，经用户同意后再设计公平的等输出、等精度、近 TTFT、显存效率对比基准（`bench_p5_vs_baselines.py`）。
 
 ---
 

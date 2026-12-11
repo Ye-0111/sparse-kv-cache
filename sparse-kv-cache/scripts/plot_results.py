@@ -2173,11 +2173,261 @@ def plot_p3_sparse(
     return out_path
 
 
+def plot_p4_unified(
+    p4_path: Path = Path("/workspace/results/p4_unified_prefix_sparse.json"),
+    out_path: Path = Path("/workspace/results/figures/p4_unified_prefix_sparse.png"),
+) -> Path:
+    """Plot Stage P4 strictly controlled A/B comparison (Dense P2 vs Unified P4 at equal low HBM)."""
+    _configure_cjk_font()
+    dp4 = json.loads(p4_path.read_text(encoding="utf-8"))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    m3 = dp4["iso_workload_low_hbm_comparison"]
+    cfg_a = m3["config_a_dense_high_hbm"]
+    cfg_b = m3["config_b_dense_low_hbm"]
+    cfg_c = m3["config_c_p4_low_hbm"]
+    cmp_m3 = m3["comparisons"]
+    low_u = float(m3.get("low_gpu_utilization", 0.368))
+
+    a_vram = float(cfg_a["vram_peak_gib"])
+    b_vram = float(cfg_b["vram_peak_gib"])
+    c_vram = float(cfg_c["vram_peak_gib"])
+    c_kv = float(cfg_c["kv_hbm_total_with_index_gib"])
+    b_peak = int(cfg_b["peak_simultaneous"])
+    c_peak = int(cfg_c["peak_simultaneous"])
+    conc_ratio = float(c_peak) / max(float(b_peak), 1.0)
+    saved_gib = float(cmp_m3["p4_vram_saved_gib_vs_cfg_a"])
+
+    b_ssd = float(cfg_b["burst_ssd_read_gib"])
+    c_ssd = float(cfg_c["burst_ssd_read_gib"])
+    ssd_red = b_ssd / max(c_ssd, 1e-6)
+    c_steady_hit = (
+        float(cfg_c["raw"]["stats_after_burst"]["planner"]["steady_hbm_hit_rate"]) * 100.0
+    )
+
+    b_ttft_s = float(cfg_b["ttft_med_ms"]) / 1000.0
+    c_ttft_s = float(cfg_c["ttft_med_ms"]) / 1000.0
+    b_wall = float(cfg_b["burst_wall_s"])
+    c_wall = float(cfg_c["burst_wall_s"])
+    wall_sp = float(cmp_m3["p4_wall_speedup_vs_cfg_b"])
+    ttft_sp = float(cmp_m3["p4_ttft_med_speedup_vs_cfg_b"])
+    b_rec = float(cfg_b["mean_fact_recall"]) * 100.0
+    c_rec = float(cfg_c["mean_fact_recall"]) * 100.0
+    rec_label = f"{c_rec:.0f}%" if abs(b_rec - c_rec) < 1e-6 else f"{b_rec:.0f}% / {c_rec:.0f}%"
+
+    fig, (ax_a, ax_b, ax_c) = plt.subplots(1, 3, figsize=(17.6, 6.4))
+    fig.subplots_adjust(top=0.79, bottom=0.19, left=0.055, right=0.985, wspace=0.24)
+
+    base_color = "#8c969e"
+    p4_color = "#2ca02c"
+    x_labels = [
+        "P2 全量前缀卸载\n(同低显存基线)",
+        "P4 前缀+稀疏融合\n(本文方法)",
+    ]
+
+    # Panel (a): Effective Concurrent Requests Under Fixed Low HBM
+    xa = np.arange(2)
+    bars_a = ax_a.bar(
+        xa,
+        [b_peak, c_peak],
+        width=0.46,
+        color=[base_color, p4_color],
+        edgecolor=["#222222", "#145a14"],
+        linewidth=[0.8, 1.6],
+    )
+    pad_a = 0.25
+    ax_a.text(
+        bars_a[0].get_x() + bars_a[0].get_width() / 2.0,
+        b_peak + pad_a,
+        f"{b_peak} 路\n(显存占满，其余 {8 - b_peak} 路排队)",
+        ha="center",
+        va="bottom",
+        fontsize=8.7,
+        fontweight="bold",
+        color="#444444",
+    )
+    ax_a.text(
+        bars_a[1].get_x() + bars_a[1].get_width() / 2.0,
+        c_peak + pad_a,
+        f"{c_peak} 路\n(8/8 满并发，提升 {conc_ratio:.1f} 倍)",
+        ha="center",
+        va="bottom",
+        fontsize=8.8,
+        fontweight="bold",
+        color="#145a14",
+    )
+    ax_a.set_xticks(xa)
+    ax_a.set_xticklabels(x_labels, fontsize=9.1)
+    ax_a.set_yticks([0, 2, 4, 6, 8])
+    ax_a.set_xlim(-0.55, 1.55)
+    ax_a.set_ylim(0, 10.4)
+    ax_a.set_ylabel("同时在线并发请求数（路，越高越好）")
+    ax_a.set_title("(a) 同时在线并发路数（越高越好）", pad=10)
+    ax_a.set_xlabel(
+        f"注：P2 须装入 36 层全量 KV，低显存仅容 {b_peak} 路；\n"
+        f"P4 用全局单层稀疏池（常驻 {c_kv:.2f} GiB）容纳全部 {c_peak} 路",
+        fontsize=8.2,
+        labelpad=9,
+        color="#333333",
+    )
+    _style_clean_ax(ax_a)
+
+    # Panel (b): Prefix SSD Read Volume Under Same Workload & Low HBM
+    xb = np.arange(2)
+    bars_b = ax_b.bar(
+        xb,
+        [b_ssd, c_ssd],
+        width=0.46,
+        color=[base_color, p4_color],
+        edgecolor=["#222222", "#145a14"],
+        linewidth=[0.8, 1.6],
+    )
+    pad_b = b_ssd * 0.025
+    ax_b.text(
+        bars_b[0].get_x() + bars_b[0].get_width() / 2.0,
+        b_ssd + pad_b,
+        f"{b_ssd:.2f} GiB\n(整块搬回 36 层全量前缀)",
+        ha="center",
+        va="bottom",
+        fontsize=8.7,
+        fontweight="bold",
+        color="#444444",
+    )
+    ax_b.text(
+        bars_b[1].get_x() + bars_b[1].get_width() / 2.0,
+        c_ssd + pad_b,
+        f"{c_ssd:.2f} GiB\n(减少 {ssd_red:.2f} 倍 | 按索引按需读盘)",
+        ha="center",
+        va="bottom",
+        fontsize=8.8,
+        fontweight="bold",
+        color="#145a14",
+    )
+    ax_b.set_xticks(xb)
+    ax_b.set_xticklabels(x_labels, fontsize=9.1)
+    ax_b.set_xlim(-0.55, 1.55)
+    ax_b.set_ylim(0, b_ssd * 1.28)
+    ax_b.set_ylabel("突发阶段硬盘读取量（GiB，越少越好）")
+    ax_b.set_title("(b) 硬盘前缀实际读取量（越少越好）", pad=10)
+    ax_b.set_xlabel(
+        f"注：P4 按 4×16 子块索引仅取回高价值单层块，\n"
+        f"解码阶段稳态显存命中率达 {c_steady_hit:.2f}%",
+        fontsize=8.2,
+        labelpad=9,
+        color="#333333",
+    )
+    _style_clean_ax(ax_b)
+
+    # Panel (c): End-to-End Latency Breakdown (Median TTFT & Total Completion Wall Time)
+    xc = np.arange(2)
+    w = 0.32
+    vals_b_c = [b_ttft_s, b_wall]
+    vals_c_c = [c_ttft_s, c_wall]
+    rects_b = ax_c.bar(
+        xc - w / 2,
+        vals_b_c,
+        width=w,
+        color=base_color,
+        edgecolor="#222222",
+        linewidth=0.8,
+        label="P2 全量前缀卸载（同低显存基线）",
+    )
+    rects_c = ax_c.bar(
+        xc + w / 2,
+        vals_c_c,
+        width=w,
+        color=p4_color,
+        edgecolor="#145a14",
+        linewidth=1.6,
+        label="P4 前缀+稀疏融合（本文方法）",
+    )
+    pad_c = b_wall * 0.022
+    ax_c.text(
+        rects_b[0].get_x() + rects_b[0].get_width() / 2.0,
+        b_ttft_s + pad_c,
+        f"{b_ttft_s:.1f} 秒",
+        ha="center",
+        va="bottom",
+        fontsize=8.8,
+        fontweight="bold",
+        color="#444444",
+    )
+    ax_c.text(
+        rects_c[0].get_x() + rects_c[0].get_width() / 2.0,
+        c_ttft_s + pad_c,
+        f"{c_ttft_s:.1f} 秒\n(快 {ttft_sp:.2f} 倍)",
+        ha="center",
+        va="bottom",
+        fontsize=8.7,
+        fontweight="bold",
+        color="#145a14",
+    )
+    ax_c.text(
+        rects_b[1].get_x() + rects_b[1].get_width() / 2.0,
+        b_wall + pad_c,
+        f"{b_wall:.1f} 秒",
+        ha="center",
+        va="bottom",
+        fontsize=8.8,
+        fontweight="bold",
+        color="#444444",
+    )
+    ax_c.text(
+        rects_c[1].get_x() + rects_c[1].get_width() / 2.0,
+        c_wall + pad_c,
+        f"{c_wall:.1f} 秒\n(快 {wall_sp:.2f} 倍)",
+        ha="center",
+        va="bottom",
+        fontsize=8.7,
+        fontweight="bold",
+        color="#145a14",
+    )
+    ax_c.set_xticks(xc)
+    ax_c.set_xticklabels(["首字等待时间\n(TTFT 中位数)", "8 路全部完成\n(端到端总耗时)"], fontsize=9.1)
+    ax_c.set_xlim(-0.55, 1.55)
+    ax_c.set_ylim(0, b_wall * 1.28)
+    ax_c.set_ylabel("耗时（秒，越短越好）")
+    ax_c.set_title("(c) 首字响应与全部完成耗时（越短越好）", pad=10)
+    ax_c.legend(loc="upper left", fontsize=8.6, frameon=True)
+    ax_c.set_xlabel(
+        f"注：两组准确率均为 {rec_label}；P2 若要不排队跑满 8/8 并发，\n"
+        f"峰值显存需扩至 {a_vram:.1f} GiB（P4 仅 {c_vram:.1f} GiB，省 {saved_gib:.1f} GiB）",
+        fontsize=8.2,
+        labelpad=9,
+        color="#333333",
+    )
+    _style_clean_ax(ax_c)
+
+    fig.suptitle(
+        f"阶段 P4 控制变量实验（海光 K100_AI · Qwen3-8B）：同等低显存跑 8 路长文并发，"
+        f"P4 满并发不排队、读盘减 {ssd_red:.2f} 倍、总耗时快 {wall_sp:.2f} 倍",
+        y=0.968,
+        fontsize=12.6,
+        fontweight="bold",
+    )
+    fig.text(
+        0.5,
+        0.896,
+        f"固定控制变量：同一负载 8 路并发 × (24K 共享前缀 + 1K 问题 → 生成 256 词)  ｜  "
+        f"同等低显存上限 gpu_util = {low_u:.3g}（峰值 {b_vram:.1f}–{c_vram:.1f} GiB）  ｜  "
+        f"12 GiB 内存 + 34 GiB 硬盘  ｜  回答准确率同为 {rec_label}",
+        ha="center",
+        va="center",
+        fontsize=9.3,
+        fontweight="bold",
+        color="#1f2328",
+        bbox=dict(boxstyle="round,pad=0.38", facecolor="#f4f6f8", edgecolor="#d0d7de", linewidth=0.9),
+    )
+    fig.savefig(out_path, dpi=200)
+    plt.close(fig)
+    return out_path
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate comparison figures for experiment stages.")
     parser.add_argument(
         "--stage",
-        choices=("m0", "m1", "m2", "m3", "m4", "vllm", "p1", "p2", "p3", "all"),
+        choices=("m0", "m1", "m2", "m3", "m4", "vllm", "p1", "p2", "p3", "p4", "all"),
         default="all",
         help="Stage figure(s) to generate.",
     )
@@ -2218,6 +2468,10 @@ def main() -> int:
         pp3 = Path("/workspace/results/p3_vllm_sparse_concurrency.json")
         if pp3.exists():
             generated.append(plot_p3_sparse(p3_path=pp3))
+    if args.stage in ("p4", "all"):
+        pp4 = Path("/workspace/results/p4_unified_prefix_sparse.json")
+        if pp4.exists():
+            generated.append(plot_p4_unified(p4_path=pp4))
 
     for p in generated:
         print(f"[PLOT] Saved {p}", flush=True)

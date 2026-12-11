@@ -1,6 +1,6 @@
 # 海光 DCU 生产级 vLLM 算子破局与 MFlashKV 融合分层稀疏 KV 优化规划（VLLM_OPTIMIZATION_PLAN.md）
 
-> **文档定位**：本文件承接 [EXPERIMENT_PLAN.md](./EXPERIMENT_PLAN.md)（已完成 M0–M4 验证与同机 `vLLM 0.9.2` 基准对比），作为在**不更换硬件、不修改集群公共容器镜像**的前提下，面向海光 DCU `K100_AI` + `DTK-25.04.2` + `vllm 0.9.2+das.opt1.dtk25042` 推进 **算子层 Prefill 破局 + MFlashKV 策略融合 + 分层稀疏 KV 落地（P1 → P2 → P3）** 的工程执行总纲。
+> **文档定位**：本文件承接 [EXPERIMENT_PLAN.md](./EXPERIMENT_PLAN.md)（已完成 M0–M4 验证与同机 `vLLM 0.9.2` 基准对比），作为在**不更换硬件、不修改集群公共容器镜像**的前提下，面向海光 DCU `K100_AI` + `DTK-25.04.2` + `vllm 0.9.2+das.opt1.dtk25042` 推进 **算子层 Prefill 破局 + MFlashKV 策略融合 + 分层稀疏 KV 落地 + 横向基线对比（P1 → P2 → P3 → P4 → P5）** 的工程执行总纲。
 
 ---
 
@@ -9,7 +9,7 @@
 - **绝不修改公共镜像与同机用户环境**：本机 `k100-study-migraphx:5.1.0-dtk2504.2-v1` 预装的 `vllm 0.9.2+das.opt1.dtk25042` 属于中科曙光/海光官方发布镜像。通过 [scripts/run_in_dcu.sh](./scripts/run_in_dcu.sh) 以 `docker run --rm` 拉起临时容器，**绝不运行 `docker commit`**，也不往 `/usr/local/lib/python3.10/dist-packages/vllm` 写入永久改动。
 - **全部自研代码在工作区可见并受 Git 追踪**：
   - `src/sitecustomize.py`：仅当环境变量 `HYGON_VLLM_EXT_ENABLE=1` 时激活注入（兼容 `vLLM V1` 的 `multiprocessing.spawn` Worker 子进程），未设置时零侵入、零开销；
-  - `src/tiered_kv/vllm_ext/`：承载 P1 算子分流、P2 升级版三级存储 `KVConnectorBase_V1` 与 P3 全局单层稀疏 LRU 规划器的全部源码。
+  - `src/tiered_kv/vllm_ext/`：承载 P1 算子分流、P2 升级版三级存储 `KVConnectorBase_V1`、P3 全局单层稀疏 LRU 规划器以及 P4 跨请求前缀与稀疏池统一融合引擎（`HygonUnifiedSparseKVConnector` / `UnifiedTieredSparseHub` / `UnifiedPrefixSparsePlanner`）的全部源码。
 
 ---
 
@@ -54,7 +54,7 @@
 
 ---
 
-## 3. 分阶段实施路线与硬验收门禁（Stage Gates P1 → P3）
+## 3. 分阶段实施路线与硬验收门禁（Stage Gates P1 → P5）
 
 ### Stage P1：算子层破局（`vLLM V1` 连续 `HND` CK Prefill + `bs=64` 防乱码门卫）
 - **交付模块**：`src/sitecustomize.py`、`src/tiered_kv/vllm_ext/__init__.py`、`src/tiered_kv/vllm_ext/hygon_ck_attn_backend.py`、`tests/test_p1_hygon_vllm_ck.py`、`scripts/bench_p1_vllm_ck.py`。
@@ -79,3 +79,23 @@
   1. 4×16 INT8 子块索引精确度校验（相对全精度 16-token Quest 分数 Spearman/Recall 高重合，32K 34 层索引总占 `< 160 MiB`）；
   2. Prefill 尾部 64-token 预热将 Step-1 命中率由无预热显著拉升；
   3. 单卡 64 GiB `K100_AI` 上通过真实多并发 32K 请求压测突破原生 `8.27×`（8 路）硬上限至 **16–24+ 路并发**，同时维持高 Exp-2 多位置召回率。
+
+### Stage P4（已完成并 10/10 Pass Gate 验收通过）：跨请求前缀三级缓存（P2）与并发单层稀疏池（P3）统一融合
+- **交付模块与产出**：
+  - 核心引擎：[src/tiered_kv/vllm_ext/p4_unified_sparse_connector.py](./src/tiered_kv/vllm_ext/p4_unified_sparse_connector.py)（`HygonUnifiedSparseKVConnector`、`UnifiedTieredSparseHub`、`UnifiedPrefixSparsePlanner`，含虚拟块循环重绑定、`50/50` 精确尾 Query + 子序列 z-norm 稀疏前缀选块、向量化 `_ddr_has_ssd` Clean-Evict 位图及 Decode 阶外 `+1` 封口尾块滚动更新）；
+  - 单元测试与实时基准：[tests/test_p4_unified_prefix_sparse.py](./tests/test_p4_unified_prefix_sparse.py)（`5` 项 P4 专项测试，全仓合计 `36 passed, 0 failed`）、[scripts/bench_p4_unified_prefix_sparse.py](./scripts/bench_p4_unified_prefix_sparse.py)；
+  - 结果与可视化：[results/p4_unified_prefix_sparse.json](./results/p4_unified_prefix_sparse.json)、[results/p4_unified_prefix_sparse.csv](./results/p4_unified_prefix_sparse.csv)、[results/figures/p4_unified_prefix_sparse.png](./results/figures/p4_unified_prefix_sparse.png)、[exe_files/p4_unified_prefix_sparse_explanation.md](./exe_files/p4_unified_prefix_sparse_explanation.md)。
+- **Pass Gate P4 实测验收结论（`10/10 PASS`）**：
+  1. **Mode 1（32K 语义等价与稀疏前缀按需读盘）**：DDR 与纯 `O_DIRECT SSD` 8K 精确匹配均达 `33/33`；32K 多针检索下 `ssd_sparse` 将 Prefill SSD 读盘由 `4.4912 GiB` 降至 `1.3120 GiB`（削减 **`3.42×`**）、首字等待从 `17,379.33 ms` 降至 **`2,743.49 ms`（提速 `6.33×`）**，准确率保持 **`0.8333`**；
+  2. **Mode 2（4×24K 共享前缀 RAG 硬溢出 `8` 并发，`DDR=1.5 GiB`）**：Round 2 跨请求复用首字中位数从 `82,130.62 ms` 降至 **`22,204.50 ms`（提速 `3.70×`）**，触发 **`15.2397 GiB`** `O_DIRECT SSD` 实盘读取与 **`263,338`** 次零脏写 `Clean-Evict`（`dirty_evict_spills=0`），`8/8` 在线且召回 **`1.0`**；
+  3. **Mode 3（同等任务与低显存 `gpu_memory_utilization=0.368` 横向对照，`8 × (24K+1K)`，256 步生成）**：P4（Config C）KV+索引常驻池压至 **`6.4113 GiB`**（对比 Dense `0.85` Config A `37.7666 GiB` 缩减 **`5.89×`**），整卡峰值显存由 `59,264.44 MiB` 降至 `28,828.79 MiB`（**节省 `29.72 GiB`**）；同等低显存下维持 **`8/8` 同时在线**（Dense `0.368` Config B 仅 `1/8` 串行排队），整轮耗时 **`71.396 s` vs `115.360 s`（快 `1.62×`）**、首字中位数 **`19,487.30 ms` vs `54,423.21 ms`（快 `2.79×`）**、SSD 读盘 **`3.7229 GiB` vs `16.1719 GiB`（少 `4.34×`）**，稳态 HBM 命中 **`99.94%`**，准确率保持 **`1.0`**，收尾无 `.bin` 及尾块泄漏。
+
+### Stage P5（规划中 / 下一步待执行）：面向显存效率的同负载横向对比（Stage P4 vs `LMCache` vs `vLLM` 原生 KV Offloading）
+- **核心目标**：在完全相同的海光 `K100_AI`（64 GiB HBM）+ `Qwen3-8B`（BF16）软硬件平台与同等请求负载下，开展我们融合方案（Stage P4）与业界代表性分层/前缀卸载系统 **LMCache** 及 **vLLM 原生 KV Offloading** 的严格横向对照实验。
+- **公平性约束与评估维度（Iso-Output / Iso-Accuracy / Comparable-TTFT -> Low-VRAM Advantage）**：
+  1. **严格同负载与同外部存储口径**：统一请求分布（如多文档共享前缀 RAG 与多路长文并发生成）、固定 `do_sample=False` / `enable_thinking=False` / `seed=42`，对齐物理 `Pinned DDR` 与本地 `NVMe SSD` 配额；
+  2. **质量与延迟前置校验**：确保三者生成文本与任务准确率（Exp-2 / 多文档检索召回）一致无退化，且首字等待时间（TTFT）与端到端延迟处于接近甚至更优水平；
+  3. **核心显存与系统指标对比**：重点测量不同系统达到同等输出质量与接近延迟所需的**单卡峰值 HBM 占用（GiB）**、**常驻 KV 池分配体积**、**固定低显存配额下的实际可同时在线并发度（是否触发排队/OOM）**、**DDR 命中率**以及 **SSD 实际读写放大**，从“同等效果下显著压低显存占用”的第一性原理验证系统优越性。
+- **启动前环境前置核查清单（严禁未核实先实现）**：
+  1. 检查 DCU 容器当前 Python 环境中 `lmcache` 是否预装，以及其对 ROCm / `DTK-25.04.2` 与内置 `vllm 0.9.2` `KVConnectorBase_V1` API 的兼容性（若需安装外部依赖，遵守工作环境规范，先向用户说明影响并确认）；
+  2. 核查镜像内置 `vllm 0.9.2` `KVConnectorFactory` 已注册或自带的原生 KV Offloading 连接器（如 `OffloadingConnector` / `LMCacheConnectorV1` 等），明确零侵入适配方案后再编写对照基准脚本。

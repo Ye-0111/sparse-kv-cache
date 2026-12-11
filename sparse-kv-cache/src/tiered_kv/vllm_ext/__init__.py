@@ -8,6 +8,7 @@ from typing import Any, List, Optional
 
 _INSTALLED: bool = False
 _ACTIVE_P3_PLANNERS: List[Any] = []
+_ACTIVE_P4_PLANNERS: List[Any] = []
 
 
 def clear_p3_planners() -> None:
@@ -18,6 +19,19 @@ def clear_p3_planners() -> None:
             p.close()
         except Exception:
             pass
+
+
+def clear_p4_planners() -> None:
+    """Close and release all active Stage P4 unified planners and hubs."""
+    while _ACTIVE_P4_PLANNERS:
+        p = _ACTIVE_P4_PLANNERS.pop()
+        try:
+            p.close()
+        except Exception:
+            pass
+    from tiered_kv.vllm_ext.p4_unified_sparse_connector import clear_unified_hubs
+
+    clear_unified_hubs()
 
 
 def validate_or_default_hygon_block_size(
@@ -203,7 +217,7 @@ def install_hygon_vllm_optimizations() -> bool:
     RocmPlatform.get_attn_backend_cls = _hygon_get_attn_backend_cls  # type: ignore[method-assign]
     attn_selector._cached_get_attn_backend.cache_clear()
 
-    # 4. Register HygonTieredKVConnector lazily for Stage P2/P3 KVConnectorBase_V1 offloading
+    # 4. Register HygonTieredKVConnector (P2) & HygonUnifiedSparseKVConnector (P4) lazily
     from vllm.distributed.kv_transfer.kv_connector.factory import KVConnectorFactory
 
     if "HygonTieredKVConnector" not in KVConnectorFactory._registry:
@@ -212,9 +226,15 @@ def install_hygon_vllm_optimizations() -> bool:
             "tiered_kv.vllm_ext.vllm_tiered_connector",
             "HygonTieredKVConnector",
         )
+    if "HygonUnifiedSparseKVConnector" not in KVConnectorFactory._registry:
+        KVConnectorFactory.register_connector(
+            "HygonUnifiedSparseKVConnector",
+            "tiered_kv.vllm_ext.p4_unified_sparse_connector",
+            "HygonUnifiedSparseKVConnector",
+        )
 
-    # 5. Install dynamic Stage P3 Hybrid-2 Asymmetric KV + Global Single-Layer LRU Planner hooks
-    # Activated at engine creation only when HYGON_P3_SPARSE_ENABLE=1.
+    # 5. Install dynamic Stage P3 / Stage P4 Hybrid-2 Asymmetric KV + Global Single-Layer LRU hooks
+    # Activated at engine creation only when HYGON_P3_SPARSE_ENABLE=1 or HYGON_P4_UNIFIED_ENABLE=1.
     import vllm.v1.core.kv_cache_utils as kv_cache_utils
     import vllm.v1.engine.core as engine_core_mod
     import vllm.v1.worker.gpu_model_runner as gpu_runner_mod
@@ -224,16 +244,27 @@ def install_hygon_vllm_optimizations() -> bool:
 
     orig_get_kv_cache_config = kv_cache_utils.get_kv_cache_config
 
+    def _resolve_asymmetric_env_cfg() -> tuple[str, dict[str, Any]]:
+        from tiered_kv.vllm_ext.global_lru_planner import parse_p3_env_config
+        from tiered_kv.vllm_ext.p4_unified_sparse_connector import parse_p4_env_config
+
+        cfg_p3 = parse_p3_env_config()
+        if cfg_p3["enabled"]:
+            return "p3", cfg_p3
+        cfg_p4 = parse_p4_env_config()
+        if cfg_p4["enabled"]:
+            return "p4", cfg_p4
+        return "none", cfg_p3
+
     def _hygon_p3_get_kv_cache_config(
         vllm_config: Any,
         kv_cache_spec: dict[str, Any],
         available_memory: int,
     ) -> KVCacheConfig:
-        from tiered_kv.vllm_ext.global_lru_planner import parse_p3_env_config
         from tiered_kv.vllm_ext.subblock_summary import SubBlockSummaryIndex
 
-        cfg = parse_p3_env_config()
-        if not cfg["enabled"] or not kv_cache_utils.is_kv_cache_type_uniform(kv_cache_spec):
+        mode, cfg = _resolve_asymmetric_env_cfg()
+        if mode == "none" or not kv_cache_utils.is_kv_cache_type_uniform(kv_cache_spec):
             return orig_get_kv_cache_config(vllm_config, kv_cache_spec, available_memory)
 
         kv_cache_utils.check_enough_kv_cache_memory(vllm_config, kv_cache_spec, available_memory)
@@ -268,7 +299,7 @@ def install_hygon_vllm_optimizations() -> bool:
             rem_bytes = available_memory - dense_bytes - index_bytes - overhead_bytes
             if rem_bytes < page_size * 512:
                 raise ValueError(
-                    f"Insufficient GPU memory for Stage P3 asymmetric layout: "
+                    f"Insufficient GPU memory for Stage {mode.upper()} asymmetric layout: "
                     f"avail={available_memory / (1024**3):.2f} GiB, dense={dense_bytes / (1024**3):.2f} GiB, "
                     f"index={index_bytes / (1024**3):.2f} GiB"
                 )
@@ -292,8 +323,9 @@ def install_hygon_vllm_optimizations() -> bool:
             vllm_config, kv_cache_config
         )
         logger.info(
-            "Stage P3 Asymmetric KV: V=%d (%.2fx @ %d tok), P_hot=%d (%.2f GiB), "
+            "Stage %s Asymmetric KV: V=%d (%.2fx @ %d tok), P_hot=%d (%.2f GiB), "
             "dense_layers=%d, sparse_layers=%d, subblock_idx=%.2f GiB",
+            mode.upper(),
             v_blocks,
             max_conc,
             int(vllm_config.model_config.max_model_len),
@@ -319,13 +351,8 @@ def install_hygon_vllm_optimizations() -> bool:
 
     def _hygon_p3_init_kv_cache(self: Any, kv_cache_config: Any) -> None:
         orig_init_kv_cache(self, kv_cache_config)
-        from tiered_kv.vllm_ext.global_lru_planner import (
-            GlobalSingleLayerLRUPlanner,
-            parse_p3_env_config,
-        )
-
-        cfg = parse_p3_env_config()
-        if not cfg["enabled"] or len(kv_cache_config.kv_cache_tensors) < 2:
+        mode, cfg = _resolve_asymmetric_env_cfg()
+        if mode == "none" or len(kv_cache_config.kv_cache_tensors) < 2:
             self._hygon_p3_planner = None
             return
 
@@ -347,33 +374,69 @@ def install_hygon_vllm_optimizations() -> bool:
         cc = self.cache_config
         pc = self.parallel_config
 
-        planner = GlobalSingleLayerLRUPlanner(
-            num_layers=n_layers,
-            dense_first_k=dense_k,
-            max_virtual_blocks=v_blocks,
-            hot_pool_slots=p_hot,
-            block_size=int(cc.block_size),
-            num_kv_heads=int(mc.get_num_kv_heads(pc)),
-            num_q_heads=int(mc.get_num_attention_heads(pc)),
-            head_dim=int(mc.get_head_size()),
-            dtype=mc.dtype,
-            device=self.device,
-            k_budget=cfg["k_budget"],
-            sink_blocks=cfg["sink_blocks"],
-            recent_blocks=cfg["recent_blocks"],
-            tail_warmup_tokens=cfg["tail_warmup_tokens"],
-            enable_lookahead_prefetch=cfg["enable_lookahead_prefetch"],
-            ddr_max_slots=cfg["ddr_max_slots"],
-            ssd_max_slots=cfg["ssd_max_slots"],
-            ssd_cache_dir=cfg["ssd_cache_dir"],
-            ssd_queue_depth=cfg["ssd_queue_depth"],
-            ssd_io_mode=cfg["ssd_io_mode"],
-            max_num_reqs=int(self.scheduler_config.max_num_seqs),
-            max_prefill_blocks=max(64, (int(mc.max_model_len) // int(cc.block_size)) + 8),
-            stats_out_path=cfg["stats_out_path"],
-            cleanup_ssd_on_close=True,
-            tag=f"vllm_{os.getpid()}",
-        )
+        if mode == "p4":
+            os.environ.setdefault("HYGON_CK_PREFILL_MIN_QLEN", "1")
+            from tiered_kv.vllm_ext.p4_unified_sparse_connector import (
+                UnifiedPrefixSparsePlanner,
+                get_or_create_unified_hub,
+            )
+
+            hub = get_or_create_unified_hub(self.vllm_config)
+            planner: Any = UnifiedPrefixSparsePlanner(
+                hub=hub,
+                num_layers=n_layers,
+                dense_first_k=dense_k,
+                max_virtual_blocks=v_blocks,
+                hot_pool_slots=p_hot,
+                block_size=int(cc.block_size),
+                num_kv_heads=int(mc.get_num_kv_heads(pc)),
+                num_q_heads=int(mc.get_num_attention_heads(pc)),
+                head_dim=int(mc.get_head_size()),
+                dtype=mc.dtype,
+                device=self.device,
+                k_budget=cfg["k_budget"],
+                sparse_prefix_prefill_k=cfg["sparse_prefix_prefill_k"],
+                sink_blocks=cfg["sink_blocks"],
+                recent_blocks=cfg["recent_blocks"],
+                tail_warmup_tokens=cfg["tail_warmup_tokens"],
+                decode_select_stride=cfg["decode_select_stride"],
+                enable_lookahead_prefetch=cfg["enable_lookahead_prefetch"],
+                max_num_reqs=int(self.scheduler_config.max_num_seqs),
+                max_prefill_blocks=max(64, (int(mc.max_model_len) // int(cc.block_size)) + 8),
+            )
+            _ACTIVE_P4_PLANNERS.append(planner)
+        else:
+            from tiered_kv.vllm_ext.global_lru_planner import GlobalSingleLayerLRUPlanner
+
+            planner = GlobalSingleLayerLRUPlanner(
+                num_layers=n_layers,
+                dense_first_k=dense_k,
+                max_virtual_blocks=v_blocks,
+                hot_pool_slots=p_hot,
+                block_size=int(cc.block_size),
+                num_kv_heads=int(mc.get_num_kv_heads(pc)),
+                num_q_heads=int(mc.get_num_attention_heads(pc)),
+                head_dim=int(mc.get_head_size()),
+                dtype=mc.dtype,
+                device=self.device,
+                k_budget=cfg["k_budget"],
+                sink_blocks=cfg["sink_blocks"],
+                recent_blocks=cfg["recent_blocks"],
+                tail_warmup_tokens=cfg["tail_warmup_tokens"],
+                enable_lookahead_prefetch=cfg["enable_lookahead_prefetch"],
+                ddr_max_slots=cfg["ddr_max_slots"],
+                ssd_max_slots=cfg["ssd_max_slots"],
+                ssd_cache_dir=cfg["ssd_cache_dir"],
+                ssd_queue_depth=cfg["ssd_queue_depth"],
+                ssd_io_mode=cfg["ssd_io_mode"],
+                max_num_reqs=int(self.scheduler_config.max_num_seqs),
+                max_prefill_blocks=max(64, (int(mc.max_model_len) // int(cc.block_size)) + 8),
+                stats_out_path=cfg["stats_out_path"],
+                cleanup_ssd_on_close=True,
+                tag=f"vllm_{os.getpid()}",
+            )
+            _ACTIVE_P3_PLANNERS.append(planner)
+
         planner.bind_hot_kv_cache(sparse_head_cache)
         for l_idx, l_name in enumerate(layer_names):
             attn_mod = fwd_ctx.get(l_name)
@@ -383,7 +446,6 @@ def install_hygon_vllm_optimizations() -> bool:
             if l_idx >= dense_k and hasattr(attn_mod, "impl"):
                 attn_mod.impl._hygon_p3_planner = planner
         self._hygon_p3_planner = planner
-        _ACTIVE_P3_PLANNERS.append(planner)
         weakref.finalize(self, planner.close)
 
     def _hygon_p3_update_states(self: Any, scheduler_output: Any) -> None:
@@ -406,6 +468,7 @@ def install_hygon_vllm_optimizations() -> bool:
 
 __all__ = [
     "clear_p3_planners",
+    "clear_p4_planners",
     "install_hygon_vllm_optimizations",
     "validate_or_default_hygon_block_size",
 ]
