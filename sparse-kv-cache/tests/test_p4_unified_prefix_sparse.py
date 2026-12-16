@@ -1157,3 +1157,232 @@ def test_p4_concurrent_shared_prefix_batched_sparse_decode() -> None:
         if batch_pl is not None:
             batch_pl.close()
         shutil.rmtree(tdir, ignore_errors=True)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="DCU/CUDA required")
+def test_p4_lookahead_speculative_topk_and_zero_sync() -> None:
+    """Verify P4 same-layer Top-K DDR prefetch, misprediction cleanup, 0.0 parity, and zero-sync."""
+    install_hygon_vllm_optimizations()
+    device = torch.device("cuda")
+    torch.manual_seed(321)
+    hkv, hq, bs, d = 8, 32, 64, 128
+    dense_k, n_sparse = 2, 4
+    num_layers = dense_k + n_sparse
+    k_budget = 8
+    scale = d ** -0.5
+    dummy_scale = torch.tensor(1.0, dtype=torch.float32, device=device)
+
+    s_len = 32 * bs
+    q_pref = torch.randn((n_sparse, s_len, hq, d), dtype=torch.bfloat16, device=device) * 0.2
+    k_pref = torch.randn((n_sparse, s_len, hkv, d), dtype=torch.bfloat16, device=device) * 0.2
+    v_pref = torch.randn((n_sparse, s_len, hkv, d), dtype=torch.bfloat16, device=device) * 0.2
+
+    q0 = torch.randn((n_sparse, 1, hq, d), dtype=torch.bfloat16, device=device) * 0.2
+    q_decs = torch.stack([q0, q0.clone(), -q0.clone()], dim=0)
+    k_decs = torch.randn((3, n_sparse, 1, hkv, d), dtype=torch.bfloat16, device=device) * 0.2
+    v_decs = torch.randn((3, n_sparse, 1, hkv, d), dtype=torch.bfloat16, device=device) * 0.2
+    vblks = list(range(34))
+
+    tdir = _make_p4_test_dir("p4_spec_la")
+    try:
+        def _run_tight(lookahead: bool, tag: str) -> tuple[list[torch.Tensor], dict, dict]:
+            hub = UnifiedTieredSparseHub(
+                hub_key=f"p4_{tag}",
+                num_layers=num_layers,
+                dense_first_k=dense_k,
+                ddr_max_slots=256,
+                ssd_max_slots=0,
+                ssd_cache_dir=tdir / tag,
+                slab_bytes=16 * 1024 * 1024,
+                ssd_queue_depth=2,
+                cleanup_ssd_on_close=True,
+            )
+            pl = UnifiedPrefixSparsePlanner(
+                hub=hub,
+                num_layers=num_layers,
+                dense_first_k=dense_k,
+                max_virtual_blocks=64,
+                hot_pool_slots=24,
+                block_size=bs,
+                num_kv_heads=hkv,
+                num_q_heads=hq,
+                head_dim=d,
+                dtype=torch.bfloat16,
+                device=device,
+                k_budget=k_budget,
+                sink_blocks=1,
+                recent_blocks=1,
+                tail_warmup_tokens=0,
+                decode_select_stride=1,
+                enable_lookahead_prefetch=lookahead,
+            )
+            hk = torch.zeros((24, hkv, bs, d), dtype=torch.bfloat16, device=device)
+            hv = torch.zeros((24, hkv, d, bs), dtype=torch.bfloat16, device=device)
+            pl.bind_hot_kv_cache((hk, hv))
+
+            pl.apply_step_connector_meta(HygonUnifiedConnectorMetadata(unbind_blocks=vblks))
+            mp = SimpleNamespace(
+                hygon_p3_req_ids=["r_p4"],
+                hygon_p3_q_starts_np=np.array([0, s_len], dtype=np.int32),
+                hygon_p3_seq_lens_np=np.array([s_len], dtype=np.int32),
+                hygon_p3_num_computed_np=np.array([0], dtype=np.int32),
+                hygon_p3_block_table_np=np.array([vblks], dtype=np.int32),
+                hygon_p3_prompt_lens_np=np.array([s_len], dtype=np.int32),
+            )
+            for s_i in range(n_sparse):
+                op = torch.zeros_like(q_pref[s_i])
+                pl.handle_layer_forward(
+                    layer_idx=dense_k + s_i,
+                    query=q_pref[s_i],
+                    key=k_pref[s_i],
+                    value=v_pref[s_i],
+                    kv_cache=(hk, hv),
+                    attn_metadata=mp,
+                    output=op,
+                    scale=scale,
+                    alibi_slopes=None,
+                    kv_cache_dtype="auto",
+                    k_scale=dummy_scale,
+                    v_scale=dummy_scale,
+                )
+
+            outs = []
+            st_s1: dict = {}
+            for t in range(3):
+                mt = SimpleNamespace(
+                    hygon_p3_req_ids=["r_p4"],
+                    hygon_p3_q_starts_np=np.array([0, 1], dtype=np.int32),
+                    hygon_p3_seq_lens_np=np.array([s_len + t + 1], dtype=np.int32),
+                    hygon_p3_num_computed_np=np.array([s_len + t], dtype=np.int32),
+                    hygon_p3_block_table_np=np.array([vblks], dtype=np.int32),
+                    hygon_p3_prompt_lens_np=np.array([s_len], dtype=np.int32),
+                )
+                for s_i in range(n_sparse):
+                    od = torch.zeros_like(q_decs[t, s_i])
+                    pl.handle_layer_forward(
+                        layer_idx=dense_k + s_i,
+                        query=q_decs[t, s_i],
+                        key=k_decs[t, s_i],
+                        value=v_decs[t, s_i],
+                        kv_cache=(hk, hv),
+                        attn_metadata=mt,
+                        output=od,
+                        scale=scale,
+                        alibi_slopes=None,
+                        kv_cache_dtype="auto",
+                        k_scale=dummy_scale,
+                        v_scale=dummy_scale,
+                    )
+                    outs.append(od.clone())
+                if t == 1:
+                    st_s1 = pl.get_stats()
+
+            pl.release_request("r_p4")
+            st_end = pl.get_stats()
+            pl.close()
+            return outs, st_s1, st_end
+
+        outs_sync, _, _ = _run_tight(False, "sync")
+        outs_la, st_s1, st_end = _run_tight(True, "la")
+        assert st_s1["lookahead_hit_blocks"] > 12, f"Expected dynamic Top-K hits, got {st_s1}"
+        assert st_end["lookahead_false_positives"] > 0, f"Expected misprediction cleanup, got {st_end}"
+        assert st_end["hot_pool_tail_slots"] == 0
+        for a, b in zip(outs_sync, outs_la):
+            assert float((a.float() - b.float()).abs().max().item()) == 0.0
+
+        # Ample pool + stride=4 + lookahead enabled -> zero-sync fast path still triggers cleanly
+        zs_hub = UnifiedTieredSparseHub(
+            hub_key="p4_zs_la",
+            num_layers=num_layers,
+            dense_first_k=dense_k,
+            ddr_max_slots=512,
+            ssd_max_slots=0,
+            ssd_cache_dir=tdir / "zs",
+            slab_bytes=16 * 1024 * 1024,
+            ssd_queue_depth=2,
+            cleanup_ssd_on_close=True,
+        )
+        zs_pl = UnifiedPrefixSparsePlanner(
+            hub=zs_hub,
+            num_layers=num_layers,
+            dense_first_k=dense_k,
+            max_virtual_blocks=64,
+            hot_pool_slots=128,
+            block_size=bs,
+            num_kv_heads=hkv,
+            num_q_heads=hq,
+            head_dim=d,
+            dtype=torch.bfloat16,
+            device=device,
+            k_budget=k_budget,
+            sink_blocks=1,
+            recent_blocks=1,
+            tail_warmup_tokens=0,
+            decode_select_stride=4,
+            enable_lookahead_prefetch=True,
+        )
+        z_hk = torch.zeros((128, hkv, bs, d), dtype=torch.bfloat16, device=device)
+        z_hv = torch.zeros((128, hkv, d, bs), dtype=torch.bfloat16, device=device)
+        zs_pl.bind_hot_kv_cache((z_hk, z_hv))
+        try:
+            zs_pl.apply_step_connector_meta(HygonUnifiedConnectorMetadata(unbind_blocks=vblks))
+            mp_z = SimpleNamespace(
+                hygon_p3_req_ids=["r_zs"],
+                hygon_p3_q_starts_np=np.array([0, s_len], dtype=np.int32),
+                hygon_p3_seq_lens_np=np.array([s_len], dtype=np.int32),
+                hygon_p3_num_computed_np=np.array([0], dtype=np.int32),
+                hygon_p3_block_table_np=np.array([vblks], dtype=np.int32),
+                hygon_p3_prompt_lens_np=np.array([s_len], dtype=np.int32),
+            )
+            for s_i in range(n_sparse):
+                op_z = torch.zeros_like(q_pref[s_i])
+                zs_pl.handle_layer_forward(
+                    layer_idx=dense_k + s_i,
+                    query=q_pref[s_i],
+                    key=k_pref[s_i],
+                    value=v_pref[s_i],
+                    kv_cache=(z_hk, z_hv),
+                    attn_metadata=mp_z,
+                    output=op_z,
+                    scale=scale,
+                    alibi_slopes=None,
+                    kv_cache_dtype="auto",
+                    k_scale=dummy_scale,
+                    v_scale=dummy_scale,
+                )
+            for t in range(5):
+                mt_z = SimpleNamespace(
+                    hygon_p3_req_ids=["r_zs"],
+                    hygon_p3_q_starts_np=np.array([0, 1], dtype=np.int32),
+                    hygon_p3_seq_lens_np=np.array([s_len + t + 1], dtype=np.int32),
+                    hygon_p3_num_computed_np=np.array([s_len + t], dtype=np.int32),
+                    hygon_p3_block_table_np=np.array([vblks], dtype=np.int32),
+                    hygon_p3_prompt_lens_np=np.array([s_len], dtype=np.int32),
+                )
+                for s_i in range(n_sparse):
+                    od_z = torch.zeros_like(q_decs[0, s_i])
+                    zs_pl.handle_layer_forward(
+                        layer_idx=dense_k + s_i,
+                        query=q_decs[0, s_i],
+                        key=k_decs[0, s_i],
+                        value=v_decs[0, s_i],
+                        kv_cache=(z_hk, z_hv),
+                        attn_metadata=mt_z,
+                        output=od_z,
+                        scale=scale,
+                        alibi_slopes=None,
+                        kv_cache_dtype="auto",
+                        k_scale=dummy_scale,
+                        v_scale=dummy_scale,
+                    )
+            zs_pl.release_request("r_zs")
+            st_zs = zs_pl.get_stats()
+            assert st_zs["decode_stride_reused_calls"] > 0
+            assert st_zs["decode_zero_sync_calls"] > 0
+            assert st_zs["hot_pool_tail_slots"] == 0
+        finally:
+            zs_pl.close()
+    finally:
+        clear_unified_hubs()
+        clear_p4_planners()
+        shutil.rmtree(tdir, ignore_errors=True)

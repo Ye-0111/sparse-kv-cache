@@ -1436,6 +1436,7 @@ class UnifiedPrefixSparsePlanner:
         self._req_step1_counted: set[str] = set()
         self._req_decode_steps: Dict[str, int] = {}
         self._req_cached_sel: Dict[str, List[Optional[torch.Tensor]]] = {}
+        self._req_last_sel: Dict[str, List[Optional[torch.Tensor]]] = {}
         self._req_cached_n_sealed: Dict[str, int] = {}
         self._req_cached_v2p_gen: Dict[str, List[int]] = {}
         self._req_prefill_prefix_sel: Dict[str, List[Optional[torch.Tensor]]] = {}
@@ -1487,6 +1488,7 @@ class UnifiedPrefixSparsePlanner:
             "steady_hbm_misses": 0,
             "lookahead_prefetched_blocks": 0,
             "lookahead_hit_blocks": 0,
+            "lookahead_false_positives": 0,
             "decode_h2d_bytes": 0,
             "decode_d2h_bytes": 0,
             "prefill_archive_d2h_bytes": 0,
@@ -1951,6 +1953,7 @@ class UnifiedPrefixSparsePlanner:
         self._req_step1_counted.discard(req_id)
         self._req_decode_steps.pop(req_id, None)
         self._req_cached_sel.pop(req_id, None)
+        self._req_last_sel.pop(req_id, None)
         self._req_cached_n_sealed.pop(req_id, None)
         self._req_cached_v2p_gen.pop(req_id, None)
         self._req_prefill_prefix_sel.pop(req_id, None)
@@ -2396,6 +2399,21 @@ class UnifiedPrefixSparsePlanner:
             hot_v[dst_slots] = scratch_v[log_pos]
             self.stats["tail_warmup_blocks"] += int(miss_vblks.numel())
 
+    def _cleanup_unhit_prefetches(self, s_idx: int) -> None:
+        pf_set = self._prefetched_by_layer[s_idx]
+        if not pf_set:
+            return
+        unhit_dev = torch.tensor(list(pf_set), dtype=torch.long, device=self.device)
+        unhit_phys = self.v2p[s_idx, unhit_dev]
+        valid_phys = unhit_phys[unhit_phys >= 0].long()
+        if valid_phys.numel() > 0:
+            non_tail = valid_phys[self.slot_last_used[valid_phys] < _ACTIVE_TAIL_TS]
+            if non_tail.numel() > 0:
+                self.slot_pin_epoch[non_tail] = -1
+                self.slot_last_used[non_tail] = 1
+        self.stats["lookahead_false_positives"] += len(pf_set)
+        pf_set.clear()
+
     def _schedule_lookahead_prefetch(
         self,
         next_s: int,
@@ -2418,9 +2436,9 @@ class UnifiedPrefixSparsePlanner:
             else 0
         )
         next_l = self.dense_first_k + next_s
-        cand_pairs: List[Tuple[int, str]] = []
-        seen_vb: set[int] = set()
-        has_ddr = self.hub.has_ddr_slice
+        mand_vblks: List[int] = []
+        tier1_pos: Dict[int, Tuple[str, int]] = {}
+        prev_tensors: List[torch.Tensor] = []
 
         for b_idx, ns in zip(req_indices, n_prev_sealed_list):
             if ns <= 0:
@@ -2432,34 +2450,73 @@ class UnifiedPrefixSparsePlanner:
             else:
                 rc_start = max(n_sk_cfg, ns - n_rc_cfg)
                 pos_iter = list(range(min(n_sk_cfg, ns))) + list(range(rc_start, ns))
+                cached_row = self._req_cached_sel.get(rid)
+                prev_t = cached_row[next_s] if cached_row is not None else None
+                if prev_t is None:
+                    last_row = self._req_last_sel.get(rid)
+                    prev_t = last_row[next_s] if last_row is not None else None
+                if prev_t is not None and int(prev_t.numel()) > 0:
+                    prev_tensors.append(prev_t)
             for pos in pos_iter:
                 vb = int(row_np[pos])
-                if vb in seen_vb:
+                mand_vblks.append(vb)
+                if vb not in tier1_pos:
+                    tier1_pos[vb] = (rid, pos)
+
+        cand_parts: List[torch.Tensor] = []
+        if mand_vblks:
+            cand_parts.append(torch.tensor(mand_vblks, dtype=torch.long, device=self.device))
+        if prev_tensors:
+            cand_parts.extend(prev_tensors)
+        if not cand_parts:
+            return
+
+        raw_cand_dev = cand_parts[0] if len(cand_parts) == 1 else torch.cat(cand_parts, dim=0)
+        raw_miss_mask = self.v2p[next_s, raw_cand_dev] < 0
+        if not bool(raw_miss_mask.any().item()):
+            return
+
+        raw_miss_cpu = [int(x) for x in raw_cand_dev[raw_miss_mask].cpu().tolist()]
+        if prev_tensors:
+            valid_vb_to_req_pos: Dict[int, Tuple[str, int]] = {}
+            for b_idx, ns in zip(req_indices, n_prev_sealed_list):
+                if ns <= 0:
                     continue
-                seen_vb.add(vb)
-                key = self._resolve_block_key(rid, pos, vb)
-                if has_ddr(next_l, key):
-                    cand_pairs.append((vb, key))
+                row_np = block_table_np[b_idx]
+                rid = req_ids[b_idx]
+                for pos in range(ns):
+                    vb = int(row_np[pos])
+                    if vb not in valid_vb_to_req_pos:
+                        valid_vb_to_req_pos[vb] = (rid, pos)
+        else:
+            valid_vb_to_req_pos = tier1_pos
 
-        if not cand_pairs:
+        has_ddr = self.hub.has_ddr_slice
+        miss_pairs: List[Tuple[int, str]] = []
+        seen_vb: set[int] = set()
+        for vb in raw_miss_cpu:
+            if vb in seen_vb:
+                continue
+            rp = valid_vb_to_req_pos.get(vb)
+            if rp is None:
+                continue
+            seen_vb.add(vb)
+            key = self._resolve_block_key(rp[0], rp[1], vb)
+            if has_ddr(next_l, key):
+                miss_pairs.append((vb, key))
+
+        if not miss_pairs:
             return
 
-        cand_dev = torch.tensor([vb for vb, _ in cand_pairs], dtype=torch.long, device=self.device)
-        miss_mask = self.v2p[next_s, cand_dev] < 0
-        if not bool(miss_mask.any().item()):
+        eligible_cnt = int(
+            ((self.slot_last_used < _ACTIVE_TAIL_TS) & (self.slot_pin_epoch < min_keep_epoch))
+            .sum()
+            .item()
+        )
+        max_pf = max(0, eligible_cnt - len(req_indices))
+        if max_pf <= 0:
             return
-        miss_indices = torch.nonzero(miss_mask, as_tuple=False).squeeze(-1).cpu().tolist()
-        miss_pairs = [cand_pairs[i] for i in miss_indices]
-
-        if self.hot_pool_slots < len(miss_pairs) * 4 + len(req_indices) * 2:
-            eligible_cnt = int(
-                ((self.slot_last_used < _ACTIVE_TAIL_TS) & (self.slot_pin_epoch < min_keep_epoch))
-                .sum()
-                .item()
-            )
-            max_pf = max(0, eligible_cnt - len(req_indices))
-            if max_pf <= 0:
-                return
+        if len(miss_pairs) > max_pf:
             miss_pairs = miss_pairs[:max_pf]
 
         miss_dev = torch.tensor([vb for vb, _ in miss_pairs], dtype=torch.long, device=self.device)
@@ -2743,6 +2800,9 @@ class UnifiedPrefixSparsePlanner:
                             # Off-stride +1 decode seal: shift newly sealed in-HBM block into the
                             # recent tail without invalidating Quest-selected middle prefix blocks.
                             rcache[s_idx] = rolled
+                            last_row = self._req_last_sel.get(rid_s)
+                            if last_row is not None:
+                                last_row[s_idx] = rolled
                             vgen_row = self._req_cached_v2p_gen.get(rid_s)
                             if vgen_row is not None:
                                 vgen_row[s_idx] = -1
@@ -2807,20 +2867,27 @@ class UnifiedPrefixSparsePlanner:
                         sink_blocks=self.sink_blocks,
                         recent_blocks=self.recent_blocks,
                     )
-                    if stride > 1 and int(sel_vblks_2d.shape[1]) > 0:
+                    if int(sel_vblks_2d.shape[1]) > 0:
                         for r_pos, b_idx in enumerate(req_indices):
                             rid_c = req_ids[b_idx]
                             nr = n_sel_list[r_pos]
-                            row_cache = self._req_cached_sel.get(rid_c)
-                            if row_cache is None:
-                                row_cache = [None] * self.num_sparse_layers
-                                self._req_cached_sel[rid_c] = row_cache
-                            row_cache[s_idx] = sel_vblks_2d[r_pos, :nr].clone()
-                            if s_idx == self.num_sparse_layers - 1:
-                                self._req_cached_n_sealed[rid_c] = n_prev_sealed_list[r_pos]
-                            vgen_row = self._req_cached_v2p_gen.get(rid_c)
-                            if vgen_row is not None:
-                                vgen_row[s_idx] = -1
+                            sel_slice = sel_vblks_2d[r_pos, :nr].detach() if nr > 0 else None
+                            last_row = self._req_last_sel.get(rid_c)
+                            if last_row is None:
+                                last_row = [None] * self.num_sparse_layers
+                                self._req_last_sel[rid_c] = last_row
+                            last_row[s_idx] = sel_slice
+                            if stride > 1:
+                                row_cache = self._req_cached_sel.get(rid_c)
+                                if row_cache is None:
+                                    row_cache = [None] * self.num_sparse_layers
+                                    self._req_cached_sel[rid_c] = row_cache
+                                row_cache[s_idx] = sel_vblks_2d[r_pos, :nr].clone()
+                                if s_idx == self.num_sparse_layers - 1:
+                                    self._req_cached_n_sealed[rid_c] = n_prev_sealed_list[r_pos]
+                                vgen_row = self._req_cached_v2p_gen.get(rid_c)
+                                if vgen_row is not None:
+                                    vgen_row[s_idx] = -1
                 else:
                     recomp_dev = torch.tensor(recompute_rows, dtype=torch.long, device=self.device)
                     sub_prev = [n_prev_sealed_list[r] for r in recompute_rows]
@@ -2846,6 +2913,11 @@ class UnifiedPrefixSparsePlanner:
                                 row_t = sub_sel[j, :nr]
                                 sel_vblks_2d[r_pos, :nr] = row_t
                                 sel_valid_2d[r_pos, :nr] = True
+                                last_row = self._req_last_sel.get(rid_c)
+                                if last_row is None:
+                                    last_row = [None] * self.num_sparse_layers
+                                    self._req_last_sel[rid_c] = last_row
+                                last_row[s_idx] = row_t.detach()
                                 row_cache = self._req_cached_sel.get(rid_c)
                                 if row_cache is None:
                                     row_cache = [None] * self.num_sparse_layers
@@ -2869,6 +2941,7 @@ class UnifiedPrefixSparsePlanner:
 
         k_out = int(sel_vblks_2d.shape[1])
         n_miss_entries = 0
+        pf_hits_this_layer = 0
         phys_2d: Optional[torch.Tensor] = None
 
         if k_out > 0:
@@ -2918,11 +2991,11 @@ class UnifiedPrefixSparsePlanner:
                         self.stats["steady_hbm_hits"] += r_hits
                         self.stats["steady_hbm_misses"] += r_miss
 
+                pf_set = self._prefetched_by_layer[s_idx]
                 if total_hits > 0:
                     hit_phys = phys_2d[hit_2d].long()
                     self.slot_last_used[hit_phys] = self._next_tick()
                     self.slot_pin_epoch[hit_phys] = cur_epoch
-                    pf_set = self._prefetched_by_layer[s_idx]
                     if pf_set:
                         hit_uniq_cpu = torch.unique(sel_vblks_2d[hit_2d], sorted=False).cpu().tolist()
                         for vb in hit_uniq_cpu:
@@ -2930,6 +3003,9 @@ class UnifiedPrefixSparsePlanner:
                             if vbi in pf_set:
                                 pf_set.discard(vbi)
                                 self.stats["lookahead_hit_blocks"] += 1
+                                pf_hits_this_layer += 1
+                if pf_set:
+                    self._cleanup_unhit_prefetches(s_idx)
 
                 if n_miss_entries > 0:
                     miss_uniq = torch.unique(sel_vblks_2d[miss_2d], sorted=False)
@@ -2980,10 +3056,13 @@ class UnifiedPrefixSparsePlanner:
                             vgr = [-1] * self.num_sparse_layers
                             self._req_cached_v2p_gen[rid_g] = vgr
                         vgr[s_idx] = gen_now
+        elif self._prefetched_by_layer[s_idx]:
+            self._cleanup_unhit_prefetches(s_idx)
 
         if not (
             (reused_all or (self.tail_warmup_tokens > 0 and not any(is_step1_flags)))
             and n_miss_entries == 0
+            and pf_hits_this_layer == 0
         ):
             self._schedule_lookahead_prefetch(
                 next_s=s_idx + 1,

@@ -645,6 +645,7 @@ class GlobalSingleLayerLRUPlanner:
         self._req_prompt_len: Dict[str, int] = {}
         self._req_is_step1: set[Tuple[str, int]] = set()
         self._req_step1_counted: set[str] = set()
+        self._req_last_sel: Dict[str, List[Optional[torch.Tensor]]] = {}
         self._step1_q_done: bool = False
 
         # Reusable GPU scratch & transfer buffers (avoids dynamic allocs during inference)
@@ -690,6 +691,7 @@ class GlobalSingleLayerLRUPlanner:
             "steady_hbm_misses": 0,
             "lookahead_prefetched_blocks": 0,
             "lookahead_hit_blocks": 0,
+            "lookahead_false_positives": 0,
             "decode_h2d_bytes": 0,
             "decode_d2h_bytes": 0,
             "prefill_archive_d2h_bytes": 0,
@@ -892,6 +894,7 @@ class GlobalSingleLayerLRUPlanner:
         """O(1) generation-counter reclamation of all physical HBM/DDR/SSD slots for `req_id`."""
         self._req_prompt_len.pop(req_id, None)
         self._req_step1_counted.discard(req_id)
+        self._req_last_sel.pop(req_id, None)
         for s_idx in range(self.num_sparse_layers):
             self._req_is_step1.discard((req_id, s_idx))
 
@@ -1117,6 +1120,22 @@ class GlobalSingleLayerLRUPlanner:
 
         return out_req
 
+    def _cleanup_unhit_prefetches(self, s_idx: int) -> None:
+        """Unpin and age speculative lookahead prefetches that were not selected on `s_idx`."""
+        pf_set = self._prefetched_by_layer[s_idx]
+        if not pf_set:
+            return
+        unhit_dev = torch.tensor(list(pf_set), dtype=torch.long, device=self.device)
+        unhit_phys = self.v2p[s_idx, unhit_dev]
+        valid_phys = unhit_phys[unhit_phys >= 0].long()
+        if valid_phys.numel() > 0:
+            non_tail = valid_phys[self.slot_last_used[valid_phys] < _ACTIVE_TAIL_TS]
+            if non_tail.numel() > 0:
+                self.slot_pin_epoch[non_tail] = -1
+                self.slot_last_used[non_tail] = 1
+        self.stats["lookahead_false_positives"] += len(pf_set)
+        pf_set.clear()
+
     def _schedule_lookahead_prefetch(
         self,
         next_s: int,
@@ -1126,9 +1145,10 @@ class GlobalSingleLayerLRUPlanner:
         hot_v_flat: torch.Tensor,
         block_table_np: np.ndarray,
         req_indices: Sequence[int],
+        req_ids: Sequence[str],
         n_prev_sealed_list: Sequence[int],
     ) -> None:
-        """Zero-Loss 1-Layer Deterministic Lookahead: async H2D-prefetch mandatory DDR blocks for `s_idx + 1`."""
+        """1-Layer Lookahead: async H2D-prefetch mandatory + prior-step Top-K DDR blocks for `s_idx + 1`."""
         if not self.enable_lookahead_prefetch or next_s >= self.num_sparse_layers:
             return
 
@@ -1138,57 +1158,66 @@ class GlobalSingleLayerLRUPlanner:
             if self.recent_blocks > 0
             else 0
         )
-        cand_ddr: List[int] = []
-        seen: set[int] = set()
-        has_ddr = self.backing_store.has_ddr_key
+        mand_vblks: List[int] = []
+        valid_sealed: set[int] = set()
+        prev_tensors: List[torch.Tensor] = []
 
         for b_idx, ns in zip(req_indices, n_prev_sealed_list):
             if ns <= 0:
                 continue
             row_np = block_table_np[b_idx]
+            valid_sealed.update(int(x) for x in row_np[:ns].tolist())
             if ns <= self.k_budget:
                 for pos in range(ns):
-                    vb = int(row_np[pos])
-                    if vb not in seen:
-                        seen.add(vb)
-                        if has_ddr(next_s, vb):
-                            cand_ddr.append(vb)
+                    mand_vblks.append(int(row_np[pos]))
             else:
                 for pos in range(min(n_sk_cfg, ns)):
-                    vb = int(row_np[pos])
-                    if vb not in seen:
-                        seen.add(vb)
-                        if has_ddr(next_s, vb):
-                            cand_ddr.append(vb)
+                    mand_vblks.append(int(row_np[pos]))
                 rc_start = max(n_sk_cfg, ns - n_rc_cfg)
                 for pos in range(rc_start, ns):
-                    vb = int(row_np[pos])
-                    if vb not in seen:
-                        seen.add(vb)
-                        if has_ddr(next_s, vb):
-                            cand_ddr.append(vb)
+                    mand_vblks.append(int(row_np[pos]))
+                row_sel = self._req_last_sel.get(req_ids[b_idx])
+                prev_t = row_sel[next_s] if row_sel is not None else None
+                if prev_t is not None and int(prev_t.numel()) > 0:
+                    prev_tensors.append(prev_t)
 
-        if not cand_ddr:
+        cand_parts: List[torch.Tensor] = []
+        if mand_vblks:
+            cand_parts.append(torch.tensor(mand_vblks, dtype=torch.long, device=self.device))
+        if prev_tensors:
+            cand_parts.extend(prev_tensors)
+        if not cand_parts:
             return
 
-        cand_dev = torch.tensor(cand_ddr, dtype=torch.long, device=self.device)
-        miss_dev = cand_dev[self.v2p[next_s, cand_dev] < 0]
-        miss_cpu = [int(x) for x in miss_dev.cpu().tolist()]
+        raw_cand_dev = cand_parts[0] if len(cand_parts) == 1 else torch.cat(cand_parts, dim=0)
+        raw_miss_mask = self.v2p[next_s, raw_cand_dev] < 0
+        if not bool(raw_miss_mask.any().item()):
+            return
+
+        raw_miss_cpu = [int(x) for x in raw_cand_dev[raw_miss_mask].cpu().tolist()]
+        has_ddr = self.backing_store.has_ddr_key
+        miss_cpu: List[int] = []
+        seen: set[int] = set()
+        for vb in raw_miss_cpu:
+            if vb in seen or vb not in valid_sealed:
+                continue
+            seen.add(vb)
+            if has_ddr(next_s, vb):
+                miss_cpu.append(vb)
         if not miss_cpu:
             return
 
-        if self.hot_pool_slots < len(miss_cpu) * 4 + len(req_indices) * 2:
-            eligible_cnt = int(
-                ((self.slot_last_used < _ACTIVE_TAIL_TS) & (self.slot_pin_epoch < min_keep_epoch))
-                .sum()
-                .item()
-            )
-            max_pf = max(0, eligible_cnt - len(req_indices))
-            if max_pf <= 0:
-                return
-            if len(miss_cpu) > max_pf:
-                miss_cpu = miss_cpu[:max_pf]
-                miss_dev = torch.tensor(miss_cpu, dtype=torch.long, device=self.device)
+        eligible_cnt = int(
+            ((self.slot_last_used < _ACTIVE_TAIL_TS) & (self.slot_pin_epoch < min_keep_epoch))
+            .sum()
+            .item()
+        )
+        max_pf = max(0, eligible_cnt - len(req_indices))
+        if max_pf <= 0:
+            return
+        if len(miss_cpu) > max_pf:
+            miss_cpu = miss_cpu[:max_pf]
+        miss_dev = torch.tensor(miss_cpu, dtype=torch.long, device=self.device)
 
         dst_slots = self.allocate_hot_slots(
             next_s,
@@ -1381,6 +1410,15 @@ class GlobalSingleLayerLRUPlanner:
             sel_valid_2d = torch.empty((bsz, 0), dtype=torch.bool, device=self.device)
 
         k_out = int(sel_vblks_2d.shape[1])
+        if k_out > 0:
+            for r_pos, b_idx in enumerate(req_indices):
+                rid_s = req_ids[b_idx]
+                row_sel = self._req_last_sel.get(rid_s)
+                if row_sel is None:
+                    row_sel = [None] * self.num_sparse_layers
+                    self._req_last_sel[rid_s] = row_sel
+                nr = n_sel_list[r_pos]
+                row_sel[s_idx] = sel_vblks_2d[r_pos, :nr].detach() if nr > 0 else None
 
         # 4. Vectorized HBM hit/miss resolution across selected blocks & exact delta fetch
         if k_out > 0:
@@ -1408,11 +1446,11 @@ class GlobalSingleLayerLRUPlanner:
                     self.stats["steady_hbm_hits"] += r_hits
                     self.stats["steady_hbm_misses"] += r_miss
 
+            pf_set = self._prefetched_by_layer[s_idx]
             if total_hits > 0:
                 hit_phys = phys_2d[hit_2d].long()
                 self.slot_last_used[hit_phys] = self._next_tick()
                 self.slot_pin_epoch[hit_phys] = cur_epoch
-                pf_set = self._prefetched_by_layer[s_idx]
                 if pf_set:
                     hit_uniq_cpu = torch.unique(sel_vblks_2d[hit_2d], sorted=False).cpu().tolist()
                     for vb in hit_uniq_cpu:
@@ -1420,6 +1458,8 @@ class GlobalSingleLayerLRUPlanner:
                         if vbi in pf_set:
                             pf_set.discard(vbi)
                             self.stats["lookahead_hit_blocks"] += 1
+            if pf_set:
+                self._cleanup_unhit_prefetches(s_idx)
 
             if n_miss_entries > 0:
                 miss_uniq = torch.unique(sel_vblks_2d[miss_2d], sorted=False)
@@ -1441,8 +1481,10 @@ class GlobalSingleLayerLRUPlanner:
                     gpu_buf,
                 )
                 self.stats["decode_h2d_bytes"] += len(miss_cpu) * self.layer_slice_bytes
+        elif self._prefetched_by_layer[s_idx]:
+            self._cleanup_unhit_prefetches(s_idx)
 
-        # 5. Schedule 1-Layer Deterministic Lookahead Prefetch (`s_idx + 1`) before attention
+        # 5. Schedule 1-Layer Lookahead Prefetch (`s_idx + 1`) before attention
         self._schedule_lookahead_prefetch(
             next_s=s_idx + 1,
             next_epoch=cur_epoch + 1,
@@ -1451,6 +1493,7 @@ class GlobalSingleLayerLRUPlanner:
             hot_v_flat=hot_v_flat,
             block_table_np=block_table_np,
             req_indices=req_indices,
+            req_ids=req_ids,
             n_prev_sealed_list=n_prev_sealed_list,
         )
 

@@ -734,3 +734,130 @@ def test_multi_request_batched_sparse_decode_contiguous_block_table_parity() -> 
             batch_planner.close()
         clear_p3_planners()
         shutil.rmtree(tdir, ignore_errors=True)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="DCU/CUDA required")
+def test_lookahead_speculative_topk_prefetch_and_misprediction_safety() -> None:
+    """Verify same-layer Top-K DDR prefetching, false-positive cleanup, and 0.0 bitwise parity."""
+    install_hygon_vllm_optimizations()
+    device = torch.device("cuda")
+    torch.manual_seed(123)
+    h_kv, h_q, block_size, d = 8, 32, 64, 128
+    n_sparse = 4
+    k_budget = 8
+    scale = d ** -0.5
+    dummy_scale = torch.tensor(1.0, dtype=torch.float32, device=device)
+
+    s_len = 32 * block_size
+    q_pref = torch.randn((n_sparse, s_len, h_q, d), dtype=torch.bfloat16, device=device) * 0.2
+    k_pref = torch.randn((n_sparse, s_len, h_kv, d), dtype=torch.bfloat16, device=device) * 0.2
+    v_pref = torch.randn((n_sparse, s_len, h_kv, d), dtype=torch.bfloat16, device=device) * 0.2
+
+    # Step 0: q0, Step 1: q0 (hits prior dynamic Top-K), Step 2: -q0 (forces mispredictions)
+    q0 = torch.randn((n_sparse, 1, h_q, d), dtype=torch.bfloat16, device=device) * 0.2
+    q_decs = torch.stack([q0, q0.clone(), -q0.clone()], dim=0)
+    k_decs = torch.randn((3, n_sparse, 1, h_kv, d), dtype=torch.bfloat16, device=device) * 0.2
+    v_decs = torch.randn((3, n_sparse, 1, h_kv, d), dtype=torch.bfloat16, device=device) * 0.2
+    vblks = list(range(34))
+
+    tdir = _make_p3_test_dir("spec_la")
+    try:
+        def _run_seq(lookahead: bool, sub: str) -> tuple[list[torch.Tensor], dict, dict]:
+            pl = GlobalSingleLayerLRUPlanner(
+                num_layers=2 + n_sparse,
+                dense_first_k=2,
+                max_virtual_blocks=64,
+                hot_pool_slots=24,  # 4 tails + 20 non-tail < 4 * 8 -> cross-layer DDR eviction
+                block_size=block_size,
+                num_kv_heads=h_kv,
+                num_q_heads=h_q,
+                head_dim=d,
+                dtype=torch.bfloat16,
+                device=device,
+                k_budget=k_budget,
+                sink_blocks=1,
+                recent_blocks=1,
+                tail_warmup_tokens=0,
+                enable_lookahead_prefetch=lookahead,
+                ddr_max_slots=256,
+                ssd_max_slots=0,
+                ssd_cache_dir=tdir / sub,
+                slab_bytes=16 * 1024 * 1024,
+            )
+            hk = torch.zeros((24, h_kv, block_size, d), dtype=torch.bfloat16, device=device)
+            hv = torch.zeros((24, h_kv, d, block_size), dtype=torch.bfloat16, device=device)
+            pl.bind_hot_kv_cache((hk, hv))
+
+            mp = SimpleNamespace(
+                hygon_p3_req_ids=["r_la"],
+                hygon_p3_q_starts_np=np.array([0, s_len], dtype=np.int32),
+                hygon_p3_seq_lens_np=np.array([s_len], dtype=np.int32),
+                hygon_p3_num_computed_np=np.array([0], dtype=np.int32),
+                hygon_p3_block_table_np=np.array([vblks], dtype=np.int32),
+                hygon_p3_prompt_lens_np=np.array([s_len], dtype=np.int32),
+            )
+            for s_idx in range(n_sparse):
+                op = torch.zeros_like(q_pref[s_idx])
+                pl.handle_layer_forward(
+                    layer_idx=2 + s_idx,
+                    query=q_pref[s_idx],
+                    key=k_pref[s_idx],
+                    value=v_pref[s_idx],
+                    kv_cache=(hk, hv),
+                    attn_metadata=mp,
+                    output=op,
+                    scale=scale,
+                    alibi_slopes=None,
+                    kv_cache_dtype="auto",
+                    k_scale=dummy_scale,
+                    v_scale=dummy_scale,
+                )
+
+            outs = []
+            st_after_step1: dict = {}
+            for t in range(3):
+                mt = SimpleNamespace(
+                    hygon_p3_req_ids=["r_la"],
+                    hygon_p3_q_starts_np=np.array([0, 1], dtype=np.int32),
+                    hygon_p3_seq_lens_np=np.array([s_len + t + 1], dtype=np.int32),
+                    hygon_p3_num_computed_np=np.array([s_len + t], dtype=np.int32),
+                    hygon_p3_block_table_np=np.array([vblks], dtype=np.int32),
+                    hygon_p3_prompt_lens_np=np.array([s_len], dtype=np.int32),
+                )
+                for s_idx in range(n_sparse):
+                    od = torch.zeros_like(q_decs[t, s_idx])
+                    pl.handle_layer_forward(
+                        layer_idx=2 + s_idx,
+                        query=q_decs[t, s_idx],
+                        key=k_decs[t, s_idx],
+                        value=v_decs[t, s_idx],
+                        kv_cache=(hk, hv),
+                        attn_metadata=mt,
+                        output=od,
+                        scale=scale,
+                        alibi_slopes=None,
+                        kv_cache_dtype="auto",
+                        k_scale=dummy_scale,
+                        v_scale=dummy_scale,
+                    )
+                    outs.append(od.clone())
+                if t == 1:
+                    st_after_step1 = pl.get_stats()
+
+            pl.release_request("r_la")
+            st_end = pl.get_stats()
+            pl.close()
+            return outs, st_after_step1, st_end
+
+        outs_sync, _, _ = _run_seq(False, "sync")
+        outs_la, st_s1, st_end = _run_seq(True, "la")
+        # Step 0 has <= 6 mandatory blocks; Step 1 additionally hits dynamic middle Top-K blocks
+        assert st_s1["lookahead_hit_blocks"] > 12, f"Expected dynamic Top-K hits, got {st_s1}"
+        assert st_end["lookahead_false_positives"] > 0, f"Expected misprediction cleanup, got {st_end}"
+        assert st_end["hot_pool_tail_slots"] == 0
+        assert st_end["backing_store"]["ddr_used_slots"] == 0
+        for a, b in zip(outs_sync, outs_la):
+            assert float((a.float() - b.float()).abs().max().item()) == 0.0
+    finally:
+        clear_p3_planners()
+        shutil.rmtree(tdir, ignore_errors=True)

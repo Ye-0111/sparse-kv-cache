@@ -1,54 +1,105 @@
 # M2 实验结果详细解读与工程记录
 
 > **对应实验阶段**：阶段 M2（三层异构缓存 `HBM ↔ Pinned RAM ↔ NVMe O_DIRECT SSD`、`Archive & Switch` 显存回落、`sliding_window` + Anchor 块选择与四门控验收）  
-> **数据真值来源**：[m2_verification.json](../results/m2_verification.json)、[m2_run.log](../logs/m2_run.log)、[m2_verify.yaml](../configs/m2_verify.yaml)  
-> **验证与单测脚本**：[m2_verify_tiers_sw.py](../scripts/m2_verify_tiers_sw.py)、[test_m2_tiers.py](../tests/test_m2_tiers.py)  
-> **结果对比图表**：![M2 三层缓存与门控验证总览](../results/figures/m2_verification_summary.png)
+> **数据与配置来源**：[m2_verification.json](../results/m2_verification.json)、[m1_alignment.json](../results/m1_alignment.json)、[m2_run.log](../logs/m2_run.log)、[m2_verify.yaml](../configs/m2_verify.yaml)  
+> **验证、绘图与单测脚本**：[m2_verify_tiers_sw.py](../scripts/m2_verify_tiers_sw.py)、[plot_results.py](../scripts/plot_results.py)、[test_m2_tiers.py](../tests/test_m2_tiers.py)  
+> **结果图表目录**：
+> - **图 1（实验总览）**：[M2 四门控对齐、8K 显存压缩与加速总览图](../results/figures/m2_verification_summary.png)
+> - **图 2（核心机制）**：[M2 三阶段显存回落与三级搬运流量图](../results/figures/m2_hbm_lifecycle_and_tiers.png)
+> - **图 3（门控 4 剖析）**：[M2 门控 4 槽复用时间线与单步耗时拆解图](../results/figures/m2_gate4_ssd_swapback_latency.png)
 
 ---
 
-## 0. 一句话全局结论
+## 0. 一句话全局结论与总览图
 
-M2 在真实海光 `K100_AI` + 本地 NVMe（`o_direct_cold` 无 OS Page Cache 作弊）上跑通了完整三层 KV 存储引擎：**四个 Pass Gate M2 检查点全部一次性通过（`pass_gate_m2 = true`），所有 4 个门控的稀疏 Oracle 对齐率均达 `100%` 且 `max_abs_diff = 0.0`，8K 序列经过 `Archive & Switch` 后 HBM 常驻瞬间回落 `-1,152 MiB`、Decode 峰值压至 `15,785.56 MiB`（比 M1 8K 全量Decode 降低 `1,225 MiB`），TPOT 中位数从 M1 8K Full 的 `99.21 ms` 降至 `72.46 ms`**。
+M2 在真实海光 `K100_AI` + 本地 NVMe（`o_direct_cold` 严格绕过 Linux OS Page Cache）上跑通了完整三层 KV 存储引擎：**四个 Pass Gate M2 检查点全部一次性通过（`pass_gate_m2 = true`），四个门控共 `228` 个输出词及全词表 logits 与独立未分块稀疏基准（Oracle）全部实现 `100%` 逐比特对齐（`max_abs_diff = 0.0`）**；在 8K 序列下，通过 `Archive & Switch` 归档与滑窗稀疏读取，剔除模型权重后的**解码稳态净增显存从 M1 8K 全量的 `1,386.0 MiB` 压缩至 `156.4–164.6 MiB`（压缩 `8.4–8.9` 倍、降幅 `88.1%–88.7%`；总显存峰值从 `17,010.56 MiB` 降至 `15,785.56–15,793.81 MiB`，净省约 `1.20 GiB`）**，**解码生成速度从 `10.08` 词/秒提升至 `13.78–13.80` 词/秒（提速 `1.37×`，TPOT 中位数从 `99.21 ms` 降至 `72.46–72.56 ms`）**。
+
+![阶段 M2 实验总览图：四门控对齐、8K 显存压缩与解码加速](../results/figures/m2_verification_summary.png)
+
+### 图 1 含义解读：M2 到底准不准、省了多少显存、快了多少？
+
+图 1 用三幅横向对比图把 M2 阶段最核心的**准确性、显存收益、速度收益**直观呈现出来：
+
+1. **左图 `(a) 四个验收门控逐词对齐一致率（越高越好）`**：
+   - 四个绿色柱子分别对应 M2 的 4 项严格验收（门控 1 8K 跳块、门控 2 `2055` 词半截尾块、门控 3 8K 满槽持续复用、门控 4 4K 受限内存溢出至 SSD 再换回），对比对象是不分块、无驱逐的独立稀疏基准（`DenseSparseOracleRunner`）。
+   - 四个门控全部拿满 **`100%`（`49/49`、`49/49`、`81/81`、`49/49`，最大数值误差 `max_abs_diff = 0.0`）**；柱内白字标明了每个门控实际触发的边界压力（`3` 到 `22` 次 HBM 物理槽替换、`5` 次内存命中 + `14` 次 `O_DIRECT` 硬盘冷读），证明三层迁移和槽位覆盖没有引入任何数值错误。
+2. **中图 `(b) 8K 解码稳态净增显存对比（MiB，越少越好）`**：
+   - 扣除 `Qwen3-8B` BF16 模型权重固定占用（约 `15.26 GiB`：`M1` 为 `15,624.6 MiB`，`M2` 为 `15,629.2 MiB`）后，直接比较与 KV Cache 相关的稳态解码净增显存：
+   - **M1 8K 全量模式（灰色柱）**需要把 `544` 块（`1,224 MiB` 池）全部留在显存里，净增 **`1,386 MiB`**（总显存峰值 `16.61 GiB`）；
+   - **M2 门控 1 / 门控 3（绿/蓝柱）**仅在 HBM 保留 `64` 块（`144 MiB` 固定池），其余历史块归档到内存，解码净增瞬间压到 **`156 MiB`（降 `88.7%`，压缩 `8.9 倍`）** 和 **`165 MiB`（降 `88.1%`，压缩 `8.4 倍`）**，总峰值显存压至 `15,786–15,794 MiB`（净省约 `1.20 GiB`）。
+3. **右图 `(c) 8K 解码生成速度对比（词/秒，越高越好）`**：
+   - 由于每步只需要对选中的少量活跃块计算注意力（而不用扫描全量 8K 历史），8K 序列的解码吐字速度从 M1 全量的 **`10.1` 词/秒（`99.2 ms/词`）提升至 `13.8` 词/秒（`72.5–72.6 ms/词`，提速 `1.37 倍`）**，且四个门控的常规解码速度全部稳定在 **`13.8–14.0` 词/秒**。
 
 ---
 
 ## 1. Pass Gate M2 四门控实测总表
 
-每组均对比独立的、未分块且无分层驱逐的 `DenseSparseOracleRunner`（对相同的 `selected_block_ids` 切片计算 Post-RoPE 注意力），采用 `Qwen3-8B` BF16（`enable_thinking=false`, `do_sample=false`, `block_size=16`）：
+每组均对比独立的、未分块且无分层驱逐的 `DenseSparseOracleRunner`（对相同的 `selected_block_ids` 切片计算 Post-RoPE 注意力），采用 `Qwen3-8B` BF16（`enable_thinking=false`, `do_sample=false`, `block_size=16`）；稳态净增显存按“各自 `Decode Peak Alloc` 减去模型固定底噪（`init_allocated_mib - hbm_pool_mib`，约 `15,629.2 MiB`）”计算：
 
-| 门控用例 | 序列配置（`seq_len + decode`） | Tier 配额 (`HBM / RAM / SSD` blocks) | Token 对齐 / `max_abs_diff` | HBM `PrefillPeak → PostPrefill → PostSwitch → DecodePeak` (MiB) | 命中分布 (`HBM / RAM / SSD`) | `HBM Slot Reuse` | TPOT 中位数 / P95 / 最大值 (ms) | 状态 (`pass_gate`) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`gate1_8k_skip_blocks`** | `8192 + 48` | `64 (144M) / 512 (1152M) / null` | **`49/49` (`0.0`)** | `18,017.23 → 16,925.52 → 15,773.52 → 15,785.56` | `1584 / 0 / 0` | `3` | **`72.456`** / `77.330` / `84.653` | **PASS** |
-| **`gate2_partial_tail_cross_boundaries`** | `2055 + 48` | `32 (72M) / 128 (288M) / null` | **`49/49` (`0.0`)** | `16,264.06 → 15,990.41 → 15,701.43 → 15,708.37` | `1008 / 0 / 0` | `3` (`开3封3`) | **`71.325`** / `74.051` / `77.333` | **PASS** |
-| **`gate3_constrained_hbm_slot_reuse`** | `8192 + 80` | `64 (144M) / 512 (1152M) / null` | **`81/81` (`0.0`)** | `18,017.23 → 16,925.52 → 15,773.52 → 15,793.81` | `5120 / 0 / 0` | **`5`** (`≥4`) | **`72.560`** / `75.223` / `81.582` | **PASS** |
-| **`gate4_cold_ssd_and_ram_swapback`** | `4096 + 48` | `32 (72M) / 16 (36M) / o_direct_cold` | **`49/49` (`0.0`)** | `16,823.17 → 16,277.46 → 15,701.46 → 15,711.62` | **`1154 / 5 / 14`** | **`22`** | **`71.615`** / `75.867` / `109.183` | **PASS** |
+| 门控用例 | 序列配置 (`seq_len + decode`) | Tier 配额 (`HBM / RAM / SSD` 块) | Token 对齐 / `max_abs_diff` | HBM `PrefillPeak → PostPrefill → PostSwitch → DecodePeak` (MiB) | 剔除权重后稳态解码净增显存 (MiB) | 命中分布 (`HBM / RAM / SSD`) | `HBM Slot Reuse` | TPOT 中位 / P95 / 最大 (ms) | 解码速度 (词/秒) | 状态 (`pass_gate`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`gate1_8k_skip_blocks`** | `8192 + 48` | `64 (144M) / 512 (1152M) / null` | **`49/49` (`0.0`)** | `18,017.23 → 16,925.52 → 15,773.52 → 15,785.56` | **`156.4`** | `1584 / 0 / 0` | `3` | **`72.456`** / `77.330` / `84.653` | **`13.80`** | **PASS** |
+| **`gate2_partial_tail_cross_boundaries`** | `2055 + 48` | `32 (72M) / 128 (288M) / null` | **`49/49` (`0.0`)** | `16,264.06 → 15,990.41 → 15,701.43 → 15,708.37` | **`79.2`** | `1008 / 0 / 0` | `3` (`开3封3`) | **`71.325`** / `74.051` / `77.333` | **`14.02`** | **PASS** |
+| **`gate3_constrained_hbm_slot_reuse`** | `8192 + 80` | `64 (144M) / 512 (1152M) / null` | **`81/81` (`0.0`)** | `18,017.23 → 16,925.52 → 15,773.52 → 15,793.81` | **`164.6`** | `5120 / 0 / 0` | **`5`** (`≥4`) | **`72.560`** / `75.223` / `81.582` | **`13.78`** | **PASS** |
+| **`gate4_cold_ssd_and_ram_swapback`** | `4096 + 48` | `32 (72M) / 16 (36M) / o_direct_cold` | **`49/49` (`0.0`)** | `16,823.17 → 16,277.46 → 15,701.46 → 15,711.62` | **`82.5`** | **`1154 / 5 / 14`** | **`22`** | **`71.615`** / `75.867` / `109.183` | **`13.96`** | **PASS** |
 
 ---
 
-## 2. 四项核心机制的实测解析
+## 2. 核心机制分图解读与四门控工程解析
 
-### 2.1 `Archive & Switch` 四阶段 HBM 显存回落与恒定解码显存
+![阶段 M2 核心机制：Archive & Switch 显存回落与三级搬运流量](../results/figures/m2_hbm_lifecycle_and_tiers.png)
+
+### 图 2 含义解读：`Archive & Switch` 显存回落与三级搬运如何工作？
+
+图 2 从**“显存怎么降下来”**（左图）和**“多出来的历史块搬到了哪里”**（右图）两个视角拆解 M2 的核心运行机制：
+
+1. **左图 `(a) 三阶段净增显存回落：Prefill 峰值 → 归档前 → 解码稳态（MiB）`**：
+   - 扣除固定模型权重（`15,629.2 MiB` = `15.26 GiB`）后，从 `0` 起线性展示每个门控的三段显存变化：
+     - **红色柱（Prefill 阶段峰值）**：首轮读取提示词时必须完整计算因果注意力，临时缓存和激活把净增显存推高到 `2,388 MiB`（8K）、`635 MiB`（2K）和 `1,194 MiB`（4K）；
+     - **橙色柱（Prefill 结束、归档前 `Post-Prefill`）**：激活释放后，此时仍保留全量 KV 缓存（`1,296 / 361 / 1,296 / 648 MiB`）；
+     - **蓝色柱（归档切换后解码稳态峰值 `Decode Peak`）**：经过 `Archive & Switch` 将非活跃历史块归档到内存（必要时溢出到硬盘）并销毁临时 `DynamicCache` 后，显存**瞬间回落 `78%–88%`**，锁定在 **`156 / 79 / 165 / 82 MiB`**（即固定池 `72 / 144 MiB` + `7–20 MiB` 解码缓冲），远低于灰色虚线代表的 M1 8K 全量稳态水平（`1,386 MiB`）。
+2. **右图 `(b) 跨层级卸载流量（MiB）与 HBM 物理槽复用统计`**：
+   - **蓝色柱（`D2H`）**：从显存归档或解码驱逐到主机 Pinned 内存的总数据量（含 `Archive & Switch` 阶段归档量 + Decode 阶段滑窗逐出量）：
+     - 门控 1：`451` 块（`1,014.75 MiB` = `448` 块归档 + `3` 块解码驱逐）；
+     - 门控 2：`100` 块（`225.00 MiB` = `97` 块归档 + `3` 块解码驱逐）；
+     - 门控 3：`453` 块（`1,019.25 MiB` = `448` 块归档 + `5` 块解码驱逐）；
+     - 门控 4：`246` 块（`553.50 MiB` = `224` 块归档 + `22` 块解码驱逐）。
+   - **橙色柱（`RAM → SSD`）**：门控 1–3 因主机内存池（`128–512` 块）足以装下全部归档历史，所以全程**未落盘（`0`）**、解码全部命中 HBM；而**门控 4 刻意把内存池收紧到仅 `16` 块（`36 MiB`）**，迫使 **`225` 块（`506.25 MiB`）真实溢出写入本地 NVMe SSD**，并在后续解码中触发了 **`22` 次 HBM 槽替换**、**`5` 次 RAM 命中**、**`14` 次 `O_DIRECT` SSD 冷读（`31.50 MiB`）**和 **`19` 次 H2D 晋升回显存（`42.75 MiB`）**。
+
+### 2.1 `Archive & Switch` 四阶段 HBM 显存回落与恒定解码显存（门控 1）
 - 以 `gate1_8k_skip_blocks`（8K 序列，`HBM=64` 块即 `144 MiB`）为例，四阶段显存严格遵循：
-  1. `init_allocated = 15,773.17 MiB`（静态权重 + 固定 64 块 `HBMFixedPool`）；
-  2. `prefill_peak_allocated = 18,017.23 MiB`（原生因果 Prefill 临时动态 KV 与激活峰）；
-  3. **`post_prefill → post_switch`**：在完成全部 `512` 块（共 `1,152 MiB`）向保留池 + Pinned RAM 归档（`d2h_blocks = 451`，`1,014.75 MiB`）并释放临时 `DynamicCache` 后，显存立刻从 `16,925.52 MiB` 回落至 **`15,773.52 MiB`（净释出 `1,152.00 MiB`）**；
-  4. `decode_peak_allocated = 15,785.56 MiB`，远低于 Prefill 峰值 **`-2,231.67 MiB`**，且相比 M1 的 `long_8k` 全量 Decode 峰值（`17,010.56 MiB`）净省 `1,225.00 MiB`。
+  1. `init_allocated = 15,773.17 MiB`（静态权重 `15,629.17 MiB` + 固定 64 块 `HBMFixedPool` `144.0 MiB`）；
+  2. `prefill_peak_allocated = 18,017.23 MiB`（净增 `2,388.1 MiB`，原生因果 Prefill 临时动态 KV 与激活峰）；
+  3. **`post_prefill → post_switch`**：在将 `512 - 64 = 448` 块（`1,008.00 MiB`）经 `D2H` 归档至 Pinned RAM 并释放临时 `DynamicCache` 后，显存立刻从 `16,925.52 MiB` 回落至 **`15,773.52 MiB`（净释出 `1,152.00 MiB`）**；Decode 期间又新开 3 块并逐出 3 块滑出窗口的历史块（合计 `D2H = 451` 块、`1,014.75 MiB`）；
+  4. `decode_peak_allocated = 15,785.56 MiB`（净增 `156.4 MiB`），远低于 Prefill 峰值 **`-2,231.67 MiB`**，且相比 M1 的 `long_8k` 全量 Decode 峰值（`17,010.56 MiB`）净省 `1,225.00 MiB`。
 
-### 2.2 `gate2` 局部半截尾块与跨块生命周期验证
-- `2055 = 128 × 16 + 7` tokens，48 步 Decode 精确跨越了 3 次封口（第 `9, 25, 41` 步）与 3 次新开块（第 `10, 26, 42` 步），并在受限 HBM 池（32 块）上产生 3 次实体槽位复用（替换已滑出窗口的块 `101, 102, 103`）。最终共 `132` 块（`131` 块 `SEALED`、`1` 块局部尾块）与稀疏 Oracle **`49/49`、`max_diff = 0.0` 完全对齐**。
+### 2.2 `gate2` 局部半截尾块与跨块生命周期验证（门控 2）
+- `2055 = 128 × 16 + 7` tokens，48 步 Decode 精确跨越了 3 次封口（第 `9, 25, 41` 步）与 3 次新开块（第 `10, 26, 42` 步），并在受限 HBM 池（32 块）上产生 3 次实体槽位复用（替换已滑出窗口的块 `101, 102, 103`；总 `D2H = 97` 块归档 + `3` 块驱逐 = `100` 块 / `225.00 MiB`）。最终共 `132` 块（`131` 块 `SEALED`、`1` 块局部尾块）与稀疏 Oracle **`49/49`、`max_diff = 0.0` 完全对齐**。
 
-### 2.3 `gate3` 高饱和紧约束 HBM 物理槽位持续复用
-- `sink_blocks=4 + recent_window_blocks=59 + tail=1 = 64`，在 Decode 启动即 `100%` 占满 `hbm_max_blocks=64`。80 步 Decode 在第 `1, 17, 33, 49, 65` 步连续驱逐滑出窗口的 `452~456` 号块到 RAM 并复用槽位 `4~8`（共 **`5` 次 HBM 槽位复用**），`81/81` token 完全匹配且 TPOT 中位数稳定在 `72.560 ms`。
+### 2.3 `gate3` 高饱和紧约束 HBM 物理槽位持续复用（门控 3）
+- `sink_blocks=4 + recent_window_blocks=59 + tail=1 = 64`，在 Decode 启动即 `100%` 占满 `hbm_max_blocks=64`。80 步 Decode 在第 `1, 17, 33, 49, 65` 步连续驱逐滑出窗口的 `452~456` 号块到 RAM 并复用槽位 `4~8`（共 **`5` 次 HBM 槽位复用**，总 `D2H = 448` 块归档 + `5` 块驱逐 = `453` 块 / `1,019.25 MiB`），`81/81` token 完全匹配且 TPOT 中位数稳定在 `72.560 ms`（`13.78` 词/秒）。
 
-### 2.4 `gate4` 真冷 `O_DIRECT` SSD 读取 + `RAM ↔ HBM` 双向对称换入（以及为何出现 `109.18 ms` 长尾）
-- **数据流量与生命周期完整闭环**：
-  - Prefill 后（4K 序列共 256 块），Pinned RAM 仅允许常驻 `16` 块（`36 MiB`），共向 NVMe SSD 落盘溢出 **`ram_to_ssd_blocks = 225` 块（`506.25 MiB`）**，全过程总 `D2H = 246` 块（`553.50 MiB`）；
-  - Decode 第 11 步触发 `2` 次 RAM 命中（块 `215, 220`）；第 19 步触发 `6` 次 `O_DIRECT` SSD 命中（块 `25, 40, 55, 70, 85, 100`）；第 27 步突发请求 `8` 个冷块（块 `115, 130, 145, 160, 175, 180, 195, 205`），直接命中 SSD 并把前面降温的块 `215, 220, 25` 等从 HBM 驱逐回 RAM；第 37 步再度召回 `[25, 215, 220]` 触发 **`3` 次 Tier-1 RAM 换回命中**；
-  - 汇总：`ram_hits = 5`，`ssd_hits = 14`，`ssd_to_ram_blocks = 14`（`31.50 MiB`），`h2d_blocks = 19`（`42.75 MiB`），**单次测试内 `hbm_slot_reuse_count = 22` 次**，且硬锁定保证 Sink（`0..3`）与当前尾块一次也未误驱逐。结束时 `ssd_cache_m2` 清理验证通过（`ssd_dir_cleaned = true`）。
-- **单步 I/O 延迟剖析（`latency_ms` 实测）**：
-  - 常规步（纯 HBM 命中）`t_select = 0.027 ms`，`t_model_forward = 70.049 ms`，`t_step_total` 中位数 `70.563 ms`；
-  - 突发回捞步（第 27 步同时 `8` 块冷 SSD 读 + `8` 块 HBM→RAM 驱逐 + RAM→SSD 落盘）使 `t_fetch_ssd_to_ram` P99 达 `11.458 ms`、`t_evict_d2h` P99 达 `17.034 ms`，推动 `t_step_total` P99 到 `106.874 ms`（含包装开销 `max TPOT = 109.183 ms`）；而无并发冷读突发的 **TPOT 中位数仅 `71.615 ms`**。
+### 2.4 `gate4` 真冷 `O_DIRECT` SSD 读取 + `RAM ↔ HBM` 双向对称换入（门控 4）
+
+![阶段 M2 门控 4 深度拆解：三级槽复用时间线、突发冷读耗时构成与四门控尾延迟](../results/figures/m2_gate4_ssd_swapback_latency.png)
+
+#### 图 3 含义解读：门控 4 何时读取硬盘、突发冷读耗时花在哪里？
+
+图 3 专门放大拆解了唯一开启 NVMe SSD 溢出的**门控 4（`4K` 输入、`HBM=32` 块、`RAM=16` 块）**以及四个门控的尾延迟表现：
+
+1. **左图 `(a) 门控 4 解码期 48 步三级槽复用时间线（块/步）`**：
+   - 把门控 4 整个 48 步解码发生的 **`22` 次 HBM 槽替换**按步骤和来源画成时间线：
+     - **灰色柱（`3` 块）**：第 `1, 17, 33` 步因生成新 token 开新尾块各复用 1 槽；
+     - **绿色柱（`5` 块 / `11.25 MiB`）**：第 `11` 步直接从内存 RAM 命中找回 `2` 块（`215, 220`）；
+     - **紫色柱（`14` 块 / `31.50 MiB`）**：第 `19` 步从 `O_DIRECT` SSD 冷读回 `6` 块（`25, 40, 55, 70, 85, 100`）；第 `27` 步**突发同时召回 `8` 个冷块**（`115, 130, 145, 160, 175, 180, 195, 205`），这次突发把先前较热的 `25, 215, 220` 等块从 HBM 挤回内存（同时引起内存向 SSD 落盘）；
+     - **第 `37` 步二次验证（绿色柱 `3` 块）**：当第 `37` 步再度访问 `[25, 215, 220]` 时，直接命中内存 RAM 换回（**零 SSD 读盘**），完整验证了“HBM ↔ RAM ↔ SSD”三级冷热升降级闭环（硬锁定保证 Sink `0..3` 与当前尾块一次也未误驱逐）。
+2. **中图 `(b) 门控 4 单步耗时拆解：常规步 vs 8 块 SSD 突发步（毫秒）`**：
+   - **左边常规解码步（中位数 `70.6 ms`）**：绝大部分时间是正常的模型前向计算（`70.0 ms`），选块仅占 `0.03 ms`、跨层 I/O 为 **`0`**；
+   - **右边 8 块 SSD 突发步（P99 `106.9 ms`）**：在第 27 步同时并发执行“8 块 SSD 冷读 + 8 块 HBM→RAM 驱逐 + RAM→SSD 落盘”极端测试下，真实搬运共叠加了 **`+31.7 ms` 跨层 I/O 开销**（含驱逐写回 P99 `17.0 ms`、`O_DIRECT` SSD 读取 P99 `11.5 ms`、内存晋升 H2D P99 `3.2 ms`），再加上模型前向 `74.8 ms` 与调度开销 `0.45 ms` 合计 `106.9 ms`（含外层循环与计时包装后 `max TPOT = 109.183 ms`）。
+3. **右图 `(c) 四门控单步解码耗时：中位 / P95 / 最大值（毫秒）`**：
+   - 四个门控的**常规中位数（`71.3–72.6 ms`）**与 **P95 尾延迟（`74.1–77.3 ms`）**都远低于 M1 8K 全量基线（虚线 **`99.2 ms`**），说明日常解码又快又稳；只有在门控 4 人为制造的 8 块 SSD 并发冷读突发步才会短暂抬升到 `109.2 ms` 瞬时峰值。
+
+- **数据流量与生命周期汇总**：Prefill 后（4K 序列共 256 块），Pinned RAM 仅允许常驻 `16` 块（`36 MiB`），全过程总 `D2H = 246` 块（`553.50 MiB` = `224` 块归档 + `22` 块解码驱逐），累计向 NVMe SSD 落盘溢出 **`ram_to_ssd_blocks = 225` 块（`506.25 MiB`）**；回捞阶段 `ram_hits = 5`、`ssd_hits = 14`、`ssd_to_ram_blocks = 14`（`31.50 MiB`）、`h2d_blocks = 19`（`42.75 MiB`），**单次测试内 `hbm_slot_reuse_count = 22` 次**。结束时 `ssd_cache_m2` 清理验证通过（`ssd_dir_cleaned = true`）。
 
 ---
 
@@ -56,5 +107,19 @@ M2 在真实海光 `K100_AI` + 本地 NVMe（`o_direct_cold` 无 OS Page Cache �
 
 1. **发现并修复 `RAM ↔ HBM` 满池同步交换死锁/覆盖缺陷**：
    - **现象**：当 HBM（如 `32` 块）与 Pinned RAM（`16` 块）同时满池时，若按“先调 `acquire_hbm_slot()`（触发 HBM→RAM 驱逐，又需 `select_ram_victim()` 空出一个 RAM 槽位）再从 RAM 读入 HBM”的顺序执行，可能会先驱逐/覆盖正待晋升的块，且单 Staging buffer `_io_stage` 会发生读写互相覆盖。
-   - **修复方案**（[storage_tiers.py](../src/tiered_kv/storage_tiers.py)、[eviction.py](../src/tiered_kv/eviction.py)）：在 `HBMFixedPool` 中为晋升链路增加独立 `_promote_stage` 缓冲区，调整为“**先从 RAM 拷贝到 `_promote_stage` → 立即释放原 `ram_slot` → 再调用 `acquire_hbm_slot()` 将被驱逐的 HBM 块写入刚腾出的 `ram_slot` → 最后 `commit_promote_stage` 落入目标 HBM 槽位**”，并在 `select_ram_victim` 优先避开 `pinned_in_step` 块。修复后 `test_tiered_block_manager_hard_pins_and_swap_lifecycle` 与 Gate 4 全量通过。
+   - **修复方案**（[storage_tiers.py](../src/tiered_kv/storage_tiers.py)、[eviction.py](../src/tiered_kv/eviction.py)）：在 `HBMFixedPool` 中为晋升链路增加独立 `_promote_stage` 缓冲区，调整为“**先从 RAM 拷贝到 `_promote_stage` → 立即释放原 `ram_slot` → 再调用 `acquire_hbm_slot()` 将被驱逐的 HBM 块写入刚腾出的 `ram_slot` → 最后 `commit_promote_stage` 落入目标 HBM 槽位**”，并在 `select_ram_victim` 优先避开 `pinned_in_step` 块。修复后 [test_m2_tiers.py](../tests/test_m2_tiers.py) 中的 `test_tiered_block_manager_hard_pins_and_swap_lifecycle` 与 Gate 4 全量通过。
 2. **清理状态确认**：`ssd_cache_m2` 测试目录已在测试结束 `finally` 块自动卸载清理（`ssd_cache_m2_exists = False`）。
+
+---
+
+## 4. 图表复现命令
+
+基于已落盘的 [m2_verification.json](../results/m2_verification.json) 与 [m1_alignment.json](../results/m1_alignment.json) 重新生成上述三幅中文图表（无需重新占用 DCU 推理）：
+
+```bash
+# 方式 A：容器内标准环境（与 P1–P4 一致）
+./scripts/run_in_dcu.sh python3 scripts/plot_results.py --stage m2
+
+# 方式 B：宿主机 Python 3.8（已安装 matplotlib）
+MPLCONFIGDIR=/tmp /usr/bin/python3.8 scripts/plot_results.py --stage m2
+```

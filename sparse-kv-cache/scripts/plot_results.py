@@ -32,6 +32,12 @@ plt.rcParams.update(
     }
 )
 
+_PROJECT_ROOT = (
+    Path("/workspace")
+    if Path("/workspace/results").exists()
+    else Path(__file__).resolve().parent.parent
+)
+
 
 def _configure_cjk_font() -> None:
     """Register Simplified Chinese NotoSansCJK font for P1/P2/P3 intuitive charts."""
@@ -217,176 +223,1342 @@ def plot_m0(
     return out_path
 
 
-def _plot_diff_vs_margin_panel(ax: Any, case_data: Dict[str, Any], title: str) -> None:
-    """Plot per-step logits max_abs_diff against top1_top2_margin on log scale."""
-    rows = case_data["per_step"]
-    steps = np.array([r["step"] for r in rows], dtype=np.int32)
-    diffs = np.array([max(r["max_abs_diff"], 1e-7) for r in rows], dtype=np.float64)
-    margins = np.array([max(r["native_top1_top2_margin"], 1e-7) for r in rows], dtype=np.float64)
+def _annotate_grouped_bars(
+    ax: Any,
+    bars: Any,
+    labels: List[str],
+    y_offset: float,
+    color: str,
+    fontsize: float = 8.4,
+    y_positions: List[float] | None = None,
+    white_bg: bool = False,
+) -> None:
+    """Place centered labels above grouped bars (or whisker tops)."""
+    bbox_kw = dict(boxstyle="round,pad=0.10", fc="white", ec="none", alpha=0.92) if white_bg else None
+    for idx, (bar, txt) in enumerate(zip(bars, labels)):
+        top_y = y_positions[idx] if y_positions is not None else bar.get_height()
+        ax.text(
+            bar.get_x() + bar.get_width() / 2.0,
+            top_y + y_offset,
+            txt,
+            ha="center",
+            va="bottom",
+            fontsize=fontsize,
+            fontweight="bold",
+            color=color,
+            bbox=bbox_kw,
+            zorder=6,
+        )
 
-    ax.semilogy(steps, margins, "-o", color="#1f77b4", markersize=3.2, linewidth=1.6, label="Native top1-top2 margin (floor=1e-7 if 0)")
-    ax.semilogy(steps, diffs, "-s", color="#d62728", markersize=3.2, linewidth=1.6, label="Logits max_abs_diff (floor=1e-7 if 0)")
 
-    boundaries = case_data["block_boundaries_crossed"]
-    for idx, s in enumerate(boundaries["sealed_steps"]):
-        ax.axvline(s, color="#27ae60", linestyle=":", linewidth=1.1, alpha=0.8, label="Block sealed" if idx == 0 else None)
-    for idx, s in enumerate(boundaries["opened_steps"]):
-        ax.axvline(s, color="#8e44ad", linestyle="--", linewidth=0.9, alpha=0.65, label="New block opened" if idx == 0 else None)
+def _draw_m1_overview_fig(
+    cases: Dict[str, Any],
+    case_order: List[str],
+    case_labels: List[str],
+    model_base_gib: float,
+    out_path: Path,
+) -> Path:
+    """Figure 1: M1 high-level overview (token parity, decode speed, E2E peak HBM)."""
+    fig, (ax_a, ax_b, ax_c) = plt.subplots(1, 3, figsize=(17.6, 6.4))
+    fig.subplots_adjust(top=0.78, bottom=0.19, left=0.055, right=0.985, wspace=0.24)
 
-    diff_str = (
-        "Bitwise Exact (max_abs_diff = 0.0)"
-        if case_data["max_abs_diff_overall"] == 0.0
-        else f"Max abs diff: {case_data['max_abs_diff_overall']:.4f}"
+    x = np.arange(len(case_order))
+    native_color = "#8c969e"
+    proto_color = "#2b7bba"
+    pass_green = "#2ca02c"
+
+    # Panel (a): Greedy token & logits parity (100% across all 3 scenarios)
+    match_pcts = [cases[k]["exact_token_match_rate"] * 100.0 for k in case_order]
+    bars_a = ax_a.bar(
+        x,
+        match_pcts,
+        width=0.56,
+        color=pass_green,
+        edgecolor="#145a14",
+        linewidth=1.5,
     )
-    min_pos_m = case_data.get("min_positive_top1_top2_margin", case_data["min_top1_top2_margin"])
-    tied_steps = case_data.get("native_tied_margin_steps", [])
-    tie_note = f" | Ties(margin=0): steps {tied_steps}" if tied_steps else ""
-    summary_txt = (
-        f"Exact Match: {case_data['exact_token_matches']}/{case_data['total_tokens_compared']} "
-        f"({case_data['exact_token_match_rate']*100:.1f}%)\n"
-        f"{diff_str}\n"
-        f"Median margin: {case_data['median_top1_top2_margin']:.3f} | Min pos margin: {min_pos_m:.3f}{tie_note}"
+    for bar, k in zip(bars_a, case_order):
+        c = cases[k]
+        bc = c["block_boundaries_crossed"]
+        tied_n = len(c.get("native_tied_margin_steps", []))
+        cx = bar.get_x() + bar.get_width() / 2.0
+        ax_a.text(
+            cx,
+            bar.get_height() + 2.8,
+            f"{c['exact_token_match_rate'] * 100:.0f}%\n"
+            f"({c['exact_token_matches']}/{c['total_tokens_compared']} 词 | 误差 {c['max_abs_diff_overall']:.1f})",
+            ha="center",
+            va="bottom",
+            fontsize=8.4,
+            fontweight="bold",
+            color="#145a14",
+        )
+        ax_a.text(
+            cx,
+            50.0,
+            f"{bc['opened_count']} 次封口/开块\n含 {tied_n} 步得分并列\n误差恒为 0",
+            ha="center",
+            va="center",
+            fontsize=8.1,
+            fontweight="bold",
+            color="white",
+        )
+    ax_a.set_xticks(x)
+    ax_a.set_xticklabels(case_labels, fontsize=9.1)
+    ax_a.set_yticks([0, 20, 40, 60, 80, 100])
+    ax_a.set_xlim(-0.55, 2.55)
+    ax_a.set_ylim(0, 128)
+    ax_a.set_ylabel("与原生模型逐词一致率（%，越高越好）")
+    ax_a.set_title("(a) 三组场景逐词对齐一致率（越高越好）", pad=10)
+    ax_a.set_xlabel(
+        "注：三组共 195 个输出词及全部词表概率得分（logits）\n"
+        "均逐比特一致（max_abs_diff = 0.0）",
+        fontsize=8.2,
+        labelpad=9,
+        color="#333333",
     )
-    ax.text(
-        0.02,
-        0.38,
-        summary_txt,
-        transform=ax.transAxes,
-        fontsize=8.0,
+    _style_clean_ax(ax_a)
+
+    # Panel (b): Decode generation speed (tokens/s)
+    w = 0.35
+    nat_tps = [1000.0 / cases[k]["native_perf"]["tpot"]["median_ms"] for k in case_order]
+    pro_tps = [1000.0 / cases[k]["proto_perf"]["tpot"]["median_ms"] for k in case_order]
+    bars_b0 = ax_b.bar(
+        x - 0.20,
+        nat_tps,
+        width=w,
+        color=native_color,
+        edgecolor="#333333",
+        linewidth=0.8,
+        label="原生 HuggingFace（连续缓存）",
+    )
+    bars_b1 = ax_b.bar(
+        x + 0.20,
+        pro_tps,
+        width=w,
+        color=proto_color,
+        edgecolor="#144870",
+        linewidth=1.4,
+        label="自研分页引擎（全量无驱逐）",
+    )
+    _annotate_grouped_bars(
+        ax_b,
+        bars_b0,
+        [f"{v:.1f}" for v in nat_tps],
+        y_offset=0.35,
+        color="#444444",
+        fontsize=8.6,
+    )
+    _annotate_grouped_bars(
+        ax_b,
+        bars_b1,
+        [f"{p:.1f}" for p in pro_tps],
+        y_offset=0.35,
+        color="#144870",
+        fontsize=8.6,
+    )
+    for bar, p, n in zip(bars_b1, pro_tps, nat_tps):
+        ax_b.text(
+            bar.get_x() + bar.get_width() / 2.0,
+            p * 0.48,
+            f"达原生\n{p / n * 100:.0f}%",
+            ha="center",
+            va="center",
+            fontsize=8.0,
+            fontweight="bold",
+            color="white",
+        )
+    ax_b.set_xticks(x)
+    ax_b.set_xticklabels(case_labels, fontsize=9.1)
+    ax_b.set_xlim(-0.58, 2.58)
+    ax_b.set_ylim(0, 20.5)
+    ax_b.set_ylabel("解码生成速度（词/秒，越高越好）")
+    ax_b.set_title("(b) 解码生成速度对比（词/秒，越高越好）", pad=10)
+    ax_b.legend(loc="upper right", fontsize=8.4, frameon=True)
+    ax_b.set_xlabel(
+        "注：M1 全量模式未开启稀疏剪枝，分页拼接仅带来 4%–6% 速度开销；\n"
+        "8K 长文降速说明后续 M2 引入稀疏化的必要性",
+        fontsize=8.2,
+        labelpad=9,
+        color="#333333",
+    )
+    _style_clean_ax(ax_b)
+
+    # Panel (c): End-to-End Peak Allocated HBM (GiB)
+    nat_gib = [cases[k]["native_perf"]["e2e_peak_allocated_mib"] / 1024.0 for k in case_order]
+    pro_gib = [cases[k]["proto_perf"]["e2e_peak_allocated_mib"] / 1024.0 for k in case_order]
+    bars_c0 = ax_c.bar(
+        x - 0.20,
+        nat_gib,
+        width=w,
+        color=native_color,
+        edgecolor="#333333",
+        linewidth=0.8,
+        label="原生 HuggingFace 峰值显存",
+    )
+    bars_c1 = ax_c.bar(
+        x + 0.20,
+        pro_gib,
+        width=w,
+        color=proto_color,
+        edgecolor="#144870",
+        linewidth=1.4,
+        label="自研分页引擎（全量无驱逐）",
+    )
+    ax_c.axhline(
+        model_base_gib,
+        color="#c0392b",
+        linestyle="--",
+        linewidth=1.3,
+        label=f"模型权重固定占用（{model_base_gib:.2f} GiB）",
+    )
+    _annotate_grouped_bars(
+        ax_c,
+        bars_c0,
+        [f"{v:.2f}" for v in nat_gib],
+        y_offset=0.30,
+        color="#444444",
+        fontsize=8.5,
+    )
+    _annotate_grouped_bars(
+        ax_c,
+        bars_c1,
+        [f"{p:.2f}" for p in pro_gib],
+        y_offset=0.30,
+        color="#144870",
+        fontsize=8.5,
+    )
+    for bar, p, n in zip(bars_c1, pro_gib, nat_gib):
+        ax_c.text(
+            bar.get_x() + bar.get_width() / 2.0,
+            p * 0.45,
+            f"+{p - n:.2f} G\n(+{(p / n - 1.0) * 100:.1f}%)",
+            ha="center",
+            va="center",
+            fontsize=7.7,
+            fontweight="bold",
+            color="white",
+        )
+    ax_c.set_xticks(x)
+    ax_c.set_xticklabels(case_labels, fontsize=9.1)
+    ax_c.set_xlim(-0.58, 2.58)
+    ax_c.set_ylim(0, 24.5)
+    ax_c.set_ylabel("端到端峰值显存（GiB，越少越好）")
+    ax_c.set_title("(c) 端到端峰值显存对比（GiB，越少越好）", pad=10)
+    ax_c.legend(loc="upper left", fontsize=8.1, frameon=True)
+    ax_c.set_xlabel(
+        f"注：大部分显存为模型权重（{model_base_gib:.2f} GiB）；自研分页峰值仅多 0.09–0.35 GiB，\n"
+        "剔除模型权重后的 KV 净增显存拆解见图 3",
+        fontsize=8.2,
+        labelpad=9,
+        color="#333333",
+    )
+    _style_clean_ax(ax_c)
+
+    fig.suptitle(
+        "阶段 M1 实验总览（海光 K100_AI · Qwen3-8B）：自研分页缓存实现 100% 逐词零误差对齐，全量模式开销可控",
+        y=0.965,
+        fontsize=12.8,
+        fontweight="bold",
+    )
+    fig.text(
+        0.5,
+        0.892,
+        "统一对比条件：同一模型 Qwen3-8B (BF16)  ｜  确定性贪心解码 (do_sample=False, seed=42)  ｜  "
+        "每组对比首词 + 64 步解码（共 65 词）  ｜  块大小 = 16 词",
+        ha="center",
         va="center",
-        ha="left",
-        bbox=dict(boxstyle="round,pad=0.32", fc="white", ec="#7f8c8d", alpha=0.92),
+        fontsize=9.2,
+        fontweight="bold",
+        color="#1f2328",
+        bbox=dict(boxstyle="round,pad=0.38", facecolor="#f4f6f8", edgecolor="#d0d7de", linewidth=0.9),
     )
-    ax.set_title(title)
-    ax.set_xlabel("Generation Step (0 = Prefill, 1..64 = Decode)")
-    ax.set_ylabel("Logits Value / Diff (log scale)")
-    ax.set_ylim(4e-8, max(float(margins.max()) * 8.0, 40.0))
-    ax.legend(loc="lower left", ncol=2, frameon=True, fontsize=7.6)
+    fig.savefig(out_path, dpi=200)
+    plt.close(fig)
+    return out_path
+
+
+def _draw_m1_steps_detail_fig(cases: Dict[str, Any], out_path: Path) -> Path:
+    """Figure 2: Linear-scale step-by-step margin vs 0.0 error across block boundaries & ties."""
+    fig, axes = plt.subplots(3, 1, figsize=(15.4, 10.2), sharex=True)
+    fig.subplots_adjust(top=0.815, bottom=0.068, left=0.065, right=0.978, hspace=0.40)
+
+    row_specs = [
+        (
+            "short_505_partial_tail",
+            "(a) 505 词输入（31 整块 + 7 词半截尾块）：跨越 4 次偏移边界（第 7→8、23→24、39→40、55→56 步），"
+            "中位得分差 7.25，65/65 词误差恒为 0.0",
+            [(6.6, 8.4, "封口→开块"), (22.6, 24.4, "封口→开块"), (38.6, 40.4, "封口→开块"), (54.6, 56.4, "封口→开块")],
+            {37: "第37步并列(误差0)", 51: "第51步并列(误差0)"},
+        ),
+        (
+            "short_512",
+            "(b) 512 词输入（整 32 块对齐）：第 1 步即新开块并跨越 4 次整块边界，中位得分差 7.13，65/65 词误差恒为 0.0",
+            [(0.6, 1.4, "开块"), (15.6, 17.4, "封口→开块"), (31.6, 33.4, "封口→开块"), (47.6, 49.4, "封口→开块"), (63.6, 64.4, "封口")],
+            {20: "第20步并列(误差0)", 44: "第44步并列(误差0)", 55: "第55步并列(误差0)"},
+        ),
+        (
+            "long_8k",
+            "(c) 8192 词输入（8K 长上下文，整 512 块）：长序列全量分块拼接跨越 4 次块边界，中位得分差 6.00，65/65 词误差恒为 0.0",
+            [(0.6, 1.4, "开块"), (15.6, 17.4, "封口→开块"), (31.6, 33.4, "封口→开块"), (47.6, 49.4, "封口→开块"), (63.6, 64.4, "封口")],
+            {20: "第20步并列（差=0，分页误差仍为 0.0）"},
+        ),
+    ]
+
+    legend_handles = None
+    legend_labels = None
+
+    for row_idx, (case_key, title, bands, tie_texts) in enumerate(row_specs):
+        ax = axes[row_idx]
+        c = cases[case_key]
+        rows = c["per_step"]
+        steps = np.array([r["step"] for r in rows], dtype=np.int32)
+        margins = np.array([r["native_top1_top2_margin"] for r in rows], dtype=np.float64)
+        diffs = np.array([r["max_abs_diff"] for r in rows], dtype=np.float64)
+
+        ax.axhline(0.0, color="#bbbbbb", linewidth=0.8, zorder=1)
+        for b_idx, (x0, x1, b_lbl) in enumerate(bands):
+            ax.axvspan(
+                x0,
+                x1,
+                color="#8e44ad",
+                alpha=0.14,
+                zorder=1,
+                label="块封口 / 新开块边界" if b_idx == 0 else None,
+            )
+            ax.text(
+                (x0 + x1) / 2.0,
+                29.0,
+                b_lbl,
+                ha="center",
+                va="center",
+                fontsize=7.9,
+                fontweight="bold",
+                color="#6c3483",
+            )
+
+        ax.fill_between(steps, 0.0, margins, color="#2b7bba", alpha=0.10, zorder=2)
+        ax.plot(
+            steps,
+            margins,
+            "-o",
+            color="#2b7bba",
+            markersize=3.2,
+            linewidth=1.6,
+            zorder=3,
+            label="原生模型 Top-1 与 Top-2 得分差（置信余量）",
+        )
+        ax.plot(
+            steps,
+            diffs,
+            "-s",
+            color="#d62728",
+            markersize=3.0,
+            markevery=2,
+            linewidth=2.2,
+            zorder=4,
+            label="自研分页引擎最大数值误差（全程恒为 0.0）",
+        )
+
+        tied_steps = c.get("native_tied_margin_steps", [])
+        if tied_steps:
+            ax.plot(
+                tied_steps,
+                [0.0] * len(tied_steps),
+                linestyle="None",
+                marker="D",
+                markersize=7.2,
+                color="#e67e22",
+                markeredgecolor="#873600",
+                markeredgewidth=1.1,
+                zorder=6,
+                label="原生得分并列极敏感步（差=0，误差仍为 0.0）",
+            )
+            for ts in tied_steps:
+                ax.annotate(
+                    tie_texts.get(ts, f"第{ts}步并列"),
+                    xy=(ts, -0.5),
+                    xytext=(ts, -3.5),
+                    ha="center",
+                    va="center",
+                    fontsize=8.1,
+                    fontweight="bold",
+                    color="#9c4200",
+                    arrowprops=dict(arrowstyle="->", color="#d35400", lw=1.1),
+                    bbox=dict(boxstyle="round,pad=0.18", facecolor="#fef5e7", edgecolor="#e67e22", lw=0.8),
+                )
+
+        if row_idx == 0:
+            handles, labels = ax.get_legend_handles_labels()
+            # Reorder to match logical story: margin, error, tie diamond, boundary band
+            order = [1, 2, 3, 0]
+            legend_handles = [handles[i] for i in order]
+            legend_labels = [labels[i] for i in order]
+
+        ax.set_title(title, fontsize=10.3, pad=6, loc="left")
+        ax.set_ylim(-5.4, 32.2)
+        ax.set_yticks([0, 5, 10, 15, 20, 25])
+        ax.set_ylabel("得分差 / 数值误差")
+        ax.set_xlim(-1.5, 65.5)
+        ax.set_xticks([0, 8, 16, 24, 32, 40, 48, 56, 64])
+        _style_clean_ax(ax)
+
+    axes[-1].set_xlabel("生成步骤（0 = Prefill 预测第 1 个输出词，1～64 = 逐词 Decode 解码步骤）", fontsize=10.0, labelpad=6)
+
+    if legend_handles and legend_labels:
+        fig.legend(
+            legend_handles,
+            legend_labels,
+            loc="upper center",
+            bbox_to_anchor=(0.5, 0.878),
+            ncol=4,
+            frameon=True,
+            fontsize=8.9,
+        )
+
+    fig.suptitle(
+        "阶段 M1 逐步骤数值对齐验证：跨越全部块边界与“得分并列”极敏感步，误差全程恒为 0.0",
+        y=0.972,
+        fontsize=13.0,
+        fontweight="bold",
+    )
+    fig.text(
+        0.5,
+        0.918,
+        "读图指南：蓝线 = 原生模型“第一名与第二名候选词得分差”（越贴近 0 表示模型越犹豫、微小误差即可能改词）；"
+        "红线 = 自研分页引擎实测最大误差（全程平贴 0.0）；紫带 = 块封口/新开边界",
+        ha="center",
+        va="center",
+        fontsize=8.8,
+        fontweight="bold",
+        color="#1f2328",
+        bbox=dict(boxstyle="round,pad=0.34", facecolor="#f4f6f8", edgecolor="#d0d7de", linewidth=0.9),
+    )
+    fig.savefig(out_path, dpi=200)
+    plt.close(fig)
+    return out_path
+
+
+def _draw_m1_perf_mem_fig(
+    cases: Dict[str, Any],
+    case_order: List[str],
+    case_labels: List[str],
+    model_base_mib: float,
+    out_path: Path,
+) -> Path:
+    """Figure 3: M1 Prefill latency, Decode TPOT median/P95, and net KV memory breakdown."""
+    fig, (ax_pf, ax_tp, ax_mem) = plt.subplots(1, 3, figsize=(17.6, 6.4))
+    fig.subplots_adjust(top=0.78, bottom=0.19, left=0.055, right=0.985, wspace=0.25)
+
+    x = np.arange(len(case_order))
+    w = 0.35
+    native_color = "#8c969e"
+    proto_color = "#2b7bba"
+
+    # Panel (a): Prefill latency (ms)
+    nat_pf = [cases[k]["native_perf"]["prefill_ms"] for k in case_order]
+    pro_pf = [cases[k]["proto_perf"]["prefill_ms"] for k in case_order]
+    bars_a0 = ax_pf.bar(
+        x - 0.20,
+        nat_pf,
+        width=w,
+        color=native_color,
+        edgecolor="#333333",
+        linewidth=0.8,
+        label="原生 HuggingFace（连续缓存）",
+    )
+    bars_a1 = ax_pf.bar(
+        x + 0.20,
+        pro_pf,
+        width=w,
+        color=proto_color,
+        edgecolor="#144870",
+        linewidth=1.4,
+        label="自研分页引擎（全量无驱逐）",
+    )
+    _annotate_grouped_bars(
+        ax_pf,
+        bars_a0,
+        [f"{v:,.0f} ms\n({v / 1000.0:.2f} 秒)" if v >= 1000 else f"{v:.0f} ms" for v in nat_pf],
+        y_offset=42.0,
+        color="#444444",
+        fontsize=8.2,
+    )
+    _annotate_grouped_bars(
+        ax_pf,
+        bars_a1,
+        [f"{p:,.0f} ms\n({(p / n - 1.0) * 100:+.1f}%)" for p, n in zip(pro_pf, nat_pf)],
+        y_offset=42.0,
+        color="#144870",
+        fontsize=8.1,
+    )
+    ax_pf.set_xticks(x)
+    ax_pf.set_xticklabels(case_labels, fontsize=9.1)
+    ax_pf.set_xlim(-0.58, 2.58)
+    ax_pf.set_ylim(0, 2780)
+    ax_pf.set_ylabel("首轮提示词读取耗时（毫秒，越短越好）")
+    ax_pf.set_title("(a) 首次读取提示词耗时（Prefill，毫秒，越短越好）", pad=10)
+    ax_pf.legend(loc="upper left", fontsize=8.4, frameon=True)
+    ax_pf.set_xlabel(
+        "注：短文本直写预分配池比原生动态缓存略快 6%–9%；\n"
+        "8K 长文两者基本持平（仅多 75.5 ms / +3.5%）",
+        fontsize=8.2,
+        labelpad=9,
+        color="#333333",
+    )
+    _style_clean_ax(ax_pf)
+
+    # Panel (b): Decode TPOT Median + P95 whisker (ms)
+    nat_tp = [cases[k]["native_perf"]["tpot"]["median_ms"] for k in case_order]
+    pro_tp = [cases[k]["proto_perf"]["tpot"]["median_ms"] for k in case_order]
+    nat_p95 = [cases[k]["native_perf"]["tpot"]["p95_ms"] for k in case_order]
+    pro_p95 = [cases[k]["proto_perf"]["tpot"]["p95_ms"] for k in case_order]
+
+    bars_b0 = ax_tp.bar(
+        x - 0.20,
+        nat_tp,
+        width=w,
+        color=native_color,
+        edgecolor="#333333",
+        linewidth=0.8,
+        label="原生 HuggingFace（柱=中位，须=P95）",
+    )
+    bars_b1 = ax_tp.bar(
+        x + 0.20,
+        pro_tp,
+        width=w,
+        color=proto_color,
+        edgecolor="#144870",
+        linewidth=1.4,
+        label="自研分页引擎（柱=中位，须=P95）",
+    )
+    ax_tp.errorbar(
+        x - 0.20,
+        nat_tp,
+        yerr=[np.zeros(len(x)), np.maximum(0.0, np.array(nat_p95) - np.array(nat_tp))],
+        fmt="none",
+        ecolor="#222222",
+        capsize=4,
+        linewidth=1.3,
+    )
+    ax_tp.errorbar(
+        x + 0.20,
+        pro_tp,
+        yerr=[np.zeros(len(x)), np.maximum(0.0, np.array(pro_p95) - np.array(pro_tp))],
+        fmt="none",
+        ecolor="#0b3c5d",
+        capsize=4,
+        linewidth=1.3,
+    )
+    _annotate_grouped_bars(
+        ax_tp,
+        bars_b0,
+        [f"{m:.1f} ms\n(P95 {p95:.1f})" for m, p95 in zip(nat_tp, nat_p95)],
+        y_offset=2.2,
+        color="#444444",
+        fontsize=7.6,
+        y_positions=nat_p95,
+    )
+    _annotate_grouped_bars(
+        ax_tp,
+        bars_b1,
+        [f"{m:.1f} ms\n(P95 {p95:.1f})" for m, p95 in zip(pro_tp, pro_p95)],
+        y_offset=2.2,
+        color="#144870",
+        fontsize=7.6,
+        y_positions=pro_p95,
+    )
+    for bar, n_m, p_m in zip(bars_b1, nat_tp, pro_tp):
+        delta_ms = p_m - n_m
+        delta_pct = (p_m / n_m - 1.0) * 100.0
+        ax_tp.text(
+            bar.get_x() + bar.get_width() / 2.0,
+            p_m * 0.48,
+            f"+{delta_ms:.1f} ms\n(+{delta_pct:.1f}%)",
+            ha="center",
+            va="center",
+            fontsize=7.8,
+            fontweight="bold",
+            color="white",
+        )
+    ax_tp.set_xticks(x)
+    ax_tp.set_xticklabels(case_labels, fontsize=9.1)
+    ax_tp.set_xlim(-0.58, 2.58)
+    ax_tp.set_ylim(0, 134)
+    ax_tp.set_ylabel("单步解码耗时（毫秒/词，越低越稳）")
+    ax_tp.set_title("(b) 逐词生成耗时与尾延迟稳定性（毫秒/词，越低越稳）", pad=10)
+    ax_tp.legend(loc="upper left", fontsize=8.3, frameon=True)
+    ax_tp.set_xlabel(
+        "注：自研分页 P95 仅比中位数高 2.8–3.2 ms（原生 2.3–5.9 ms），\n"
+        "跨块封口与新开块无抖动；全量分页拼接固定代价仅 +3.1～+6.4 ms/词",
+        fontsize=8.2,
+        labelpad=9,
+        color="#333333",
+    )
+    _style_clean_ax(ax_tp)
+
+    # Panel (c): Net steady-state decode peak HBM excluding fixed model weights (MiB)
+    nat_net = [round(cases[k]["native_perf"]["decode_peak_allocated_mib"] - model_base_mib + 1e-9, 1) for k in case_order]
+    pro_pool = [cases[k]["proto_perf"]["hbm_pool_mib"] for k in case_order]
+    pro_net = [round(cases[k]["proto_perf"]["decode_peak_allocated_mib"] - model_base_mib + 1e-9, 1) for k in case_order]
+    pro_buf = [max(0.0, tot - pool) for tot, pool in zip(pro_net, pro_pool)]
+
+    bars_c0 = ax_mem.bar(
+        x - 0.20,
+        nat_net,
+        width=w,
+        color=native_color,
+        edgecolor="#333333",
+        linewidth=0.8,
+        label="原生 HF（动态 KV + 缓冲）",
+    )
+    bars_c1_bot = ax_mem.bar(
+        x + 0.20,
+        pro_pool,
+        width=w,
+        color="#1b4f72",
+        edgecolor="#0b2538",
+        linewidth=1.1,
+        label="自研分页：预分配固定 KV 池",
+    )
+    bars_c1_top = ax_mem.bar(
+        x + 0.20,
+        pro_buf,
+        bottom=pro_pool,
+        width=w,
+        color="#6baed6",
+        edgecolor="#144870",
+        linewidth=1.1,
+        label="自研分页：拼接与临时缓冲",
+    )
+    ax_mem.text(
+        bars_c1_bot[-1].get_x() + bars_c1_bot[-1].get_width() / 2.0,
+        pro_pool[-1] * 0.50,
+        f"KV 池\n{pro_pool[-1]:,.0f}",
+        ha="center",
+        va="center",
+        fontsize=7.9,
+        fontweight="bold",
+        color="white",
+    )
+    _annotate_grouped_bars(
+        ax_mem,
+        bars_c0,
+        [f"{v:,.1f}" for v in nat_net],
+        y_offset=26.0,
+        color="#444444",
+        fontsize=8.3,
+    )
+    _annotate_grouped_bars(
+        ax_mem,
+        bars_c1_top,
+        [f"{p:,.1f}\n(+{p - n:.1f})" for p, n in zip(pro_net, nat_net)],
+        y_offset=26.0,
+        color="#144870",
+        fontsize=8.1,
+        y_positions=pro_net,
+    )
+    ax_mem.set_xticks(x)
+    ax_mem.set_xticklabels(case_labels, fontsize=9.1)
+    ax_mem.set_xlim(-0.58, 2.58)
+    ax_mem.set_ylim(0, 1780)
+    ax_mem.set_ylabel("剔除模型权重后的稳态解码净增显存（MiB，越少越好）")
+    ax_mem.set_title("(c) 剔除模型权重后的稳态解码净增显存（MiB，越少越好）", pad=10)
+    ax_mem.legend(loc="upper left", fontsize=8.1, frameon=True)
+    ax_mem.set_xlabel(
+        "注：稳态多出的 51.5–95.9 MiB 主要为预留的 28 块余量（63.0 MiB）；\n"
+        "8K 净增显存达 1,290–1,386 MiB（较短文本增 8.9–12.3 倍），驱动 M2 稀疏化",
+        fontsize=8.2,
+        labelpad=9,
+        color="#333333",
+    )
+    _style_clean_ax(ax_mem)
+
+    fig.suptitle(
+        "阶段 M1 性能与显存开销精细拆解：全量分页固定代价极轻，8K 显存增长明确指向 M2 稀疏化",
+        y=0.965,
+        fontsize=12.8,
+        fontweight="bold",
+    )
+    fig.text(
+        0.5,
+        0.892,
+        f"口径说明：M1 仅验证“全量无驱逐”正确性（尚未开启稀疏剪枝与卸载）  ｜  "
+        f"模型权重固定占 {model_base_mib:,.1f} MiB ({model_base_mib / 1024.0:.2f} GiB)  ｜  每块 16 词 = 2.25 MiB",
+        ha="center",
+        va="center",
+        fontsize=9.2,
+        fontweight="bold",
+        color="#1f2328",
+        bbox=dict(boxstyle="round,pad=0.38", facecolor="#f4f6f8", edgecolor="#d0d7de", linewidth=0.9),
+    )
+    fig.savefig(out_path, dpi=200)
+    plt.close(fig)
+    return out_path
 
 
 def plot_m1(
-    alignment_path: Path = Path("/workspace/results/m1_alignment.json"),
-    out_path: Path = Path("/workspace/results/figures/m1_alignment_comparison.png"),
-) -> Path:
-    """Plot M1 step-wise logits alignment, TPOT latency, and HBM memory comparison."""
+    alignment_path: Path = _PROJECT_ROOT / "results" / "m1_alignment.json",
+    out_path: Path = _PROJECT_ROOT / "results" / "figures" / "m1_alignment_comparison.png",
+) -> List[Path]:
+    """Generate 3 intuitive Simplified Chinese figures for Stage M1 from saved alignment JSON."""
+    _configure_cjk_font()
     data = json.loads(alignment_path.read_text(encoding="utf-8"))
     cases = data["cases"]
-    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_dir = out_path.parent
+    out_dir.mkdir(parents=True, exist_ok=True)
 
-    fig, axes = plt.subplots(2, 2, figsize=(15.0, 10.0), constrained_layout=True)
-
-    # Top-left: short_505_partial_tail (+ short_512 note)
-    c505 = cases["short_505_partial_tail"]
-    c512 = cases["short_512"]
-    _plot_diff_vs_margin_panel(
-        axes[0, 0],
-        c505,
-        f"Short Partial-Tail (505+64) | 512+64: {c512['exact_token_matches']}/{c512['total_tokens_compared']} match",
-    )
-
-    # Top-right: long_8k
-    c8k = cases["long_8k"]
-    _plot_diff_vs_margin_panel(
-        axes[0, 1],
-        c8k,
-        f"Long Context 8K (8192+64) Logits Alignment",
-    )
-
-    # Bottom-left: Decode TPOT Median (with P95 marker) + Prefill Latency Annotations
-    ax_lat = axes[1, 0]
     case_order = ["short_505_partial_tail", "short_512", "long_8k"]
-    case_labels = ["505 tok\n(partial tail)", "512 tok\n(exact blocks)", "8192 tok\n(8K context)"]
-    x = np.arange(len(case_order))
-    w = 0.34
+    case_labels = ["505 词输入\n(含半截尾块)", "512 词输入\n(整块对齐)", "8192 词输入\n(8K 长文本)"]
 
-    nat_tpot = [cases[k]["native_perf"]["tpot"]["median_ms"] for k in case_order]
-    pro_tpot = [cases[k]["proto_perf"]["tpot"]["median_ms"] for k in case_order]
-    nat_p95 = [cases[k]["native_perf"]["tpot"]["p95_ms"] for k in case_order]
-    pro_p95 = [cases[k]["proto_perf"]["tpot"]["p95_ms"] for k in case_order]
-    nat_pref = [cases[k]["native_perf"]["prefill_ms"] for k in case_order]
-    pro_pref = [cases[k]["proto_perf"]["prefill_ms"] for k in case_order]
+    base_vals = [
+        cases[k]["proto_perf"]["engine_init_allocated_mib"] - cases[k]["proto_perf"]["hbm_pool_mib"]
+        for k in case_order
+    ]
+    model_base_mib = float(np.median(base_vals))
+    model_base_gib = model_base_mib / 1024.0
 
-    b1 = ax_lat.bar(x - w / 2, nat_tpot, width=w, color="#5d6d7e", label="Native HF (repeat_kv SDPA)")
-    b2 = ax_lat.bar(x + w / 2, pro_tpot, width=w, color="#2e86c1", label="Prototype PagedKVEngine (full)")
-    ax_lat.errorbar(
-        x - w / 2,
-        nat_tpot,
-        yerr=[np.zeros(len(x)), np.maximum(0.0, np.array(nat_p95) - np.array(nat_tpot))],
-        fmt="none",
-        ecolor="#1b2631",
-        capsize=4,
-        linewidth=1.2,
+    overview_path = _draw_m1_overview_fig(cases, case_order, case_labels, model_base_gib, out_path)
+    steps_path = _draw_m1_steps_detail_fig(cases, out_dir / "m1_alignment_steps_detail.png")
+    perf_path = _draw_m1_perf_mem_fig(
+        cases, case_order, case_labels, model_base_mib, out_dir / "m1_perf_memory_breakdown.png"
     )
-    ax_lat.errorbar(
-        x + w / 2,
-        pro_tpot,
-        yerr=[np.zeros(len(x)), np.maximum(0.0, np.array(pro_p95) - np.array(pro_tpot))],
-        fmt="none",
-        ecolor="#1b4f72",
-        capsize=4,
-        linewidth=1.2,
+    return [overview_path, steps_path, perf_path]
+
+
+def _draw_m2_overview_fig(
+    gates: Dict[str, Any],
+    gate_order: List[tuple],
+    m1_net_mib: float,
+    m1_total_gib: float,
+    m1_tps: float,
+    m1_tpot_ms: float,
+    out_path: Path,
+) -> Path:
+    """Figure 1: M2 4-gate oracle alignment, 8K net HBM reduction, and 8K decode speedup."""
+    fig, (ax_a, ax_b, ax_c) = plt.subplots(1, 3, figsize=(17.6, 6.4))
+    fig.subplots_adjust(top=0.78, bottom=0.19, left=0.055, right=0.985, wspace=0.25)
+
+    pass_green = "#2ca02c"
+    native_gray = "#8c969e"
+    proto_blue = "#2b7bba"
+
+    # Panel (a): 4-gate 100% alignment vs sparse oracle
+    xa = np.arange(len(gate_order))
+    x_labels_a = [lbl for _, lbl in gate_order]
+    match_pcts = [gates[gk]["alignment"]["exact_token_match_rate"] * 100.0 for gk, _ in gate_order]
+    bars_a = ax_a.bar(
+        xa,
+        match_pcts,
+        width=0.58,
+        color=pass_green,
+        edgecolor="#145a14",
+        linewidth=1.5,
     )
-    for i in range(len(case_order)):
-        ax_lat.text(
-            b1[i].get_x() + b1[i].get_width() / 2,
-            nat_p95[i] + 2.0,
-            f"{nat_tpot[i]:.1f}ms\n(pf {nat_pref[i]:.0f})",
+    inside_notes = [
+        "8K 跳块\nHBM 64 块\n复用 3 次",
+        "2055 词尾块\n开 3 封 3\n复用 3 次",
+        "8K 满槽\nW=59 块\n复用 5 次",
+        "RAM5 / SSD14\n真冷读回\n复用 22 次",
+    ]
+    for bar, (gk, _), in_txt in zip(bars_a, gate_order, inside_notes):
+        al = gates[gk]["alignment"]
+        cx = bar.get_x() + bar.get_width() / 2.0
+        ax_a.text(
+            cx,
+            bar.get_height() + 2.8,
+            f"{al['exact_token_match_rate'] * 100:.0f}%\n"
+            f"({al['exact_token_matches']}/{al['total_tokens_compared']} | {al['max_abs_diff_overall']:.1f})",
             ha="center",
             va="bottom",
-            fontsize=7.8,
+            fontsize=8.0,
+            fontweight="bold",
+            color="#145a14",
         )
-        ax_lat.text(
-            b2[i].get_x() + b2[i].get_width() / 2,
-            pro_p95[i] + 2.0,
-            f"{pro_tpot[i]:.1f}ms\n(pf {pro_pref[i]:.0f})",
+        ax_a.text(
+            cx,
+            50.0,
+            in_txt,
+            ha="center",
+            va="center",
+            fontsize=7.6,
+            fontweight="bold",
+            color="white",
+        )
+    ax_a.set_xticks(xa)
+    ax_a.set_xticklabels(x_labels_a, fontsize=8.8)
+    ax_a.set_yticks([0, 20, 40, 60, 80, 100])
+    ax_a.set_xlim(-0.55, 3.55)
+    ax_a.set_ylim(0, 128)
+    ax_a.set_ylabel("与稀疏基准逐词一致率（%，越高越好）")
+    ax_a.set_title("(a) 四个验收门控逐词对齐一致率（越高越好）", pad=10)
+    ax_a.set_xlabel(
+        "注：四个门控共 228 个输出词及全部词表概率得分（logits）\n"
+        "均与独立未分块稀疏基准逐比特一致（max_abs_diff = 0.0）",
+        fontsize=8.1,
+        labelpad=9,
+        color="#333333",
+    )
+    _style_clean_ax(ax_a)
+
+    # Panel (b): 8K steady-state net decode HBM (excluding fixed model weights)
+    g1 = gates["gate1_8k_skip_blocks"]
+    g3 = gates["gate3_constrained_hbm_slot_reuse"]
+    g1_base = g1["profiler"]["memory_mib"]["init_allocated_mib"] - g1["pool_mib"]["hbm_pool_mib"]
+    g3_base = g3["profiler"]["memory_mib"]["init_allocated_mib"] - g3["pool_mib"]["hbm_pool_mib"]
+    g1_net = g1["profiler"]["memory_mib"]["decode_peak_allocated_mib"] - g1_base
+    g3_net = g3["profiler"]["memory_mib"]["decode_peak_allocated_mib"] - g3_base
+
+    xb = np.arange(3)
+    labels_b = [
+        "M1 8K 全量\n(544 块全留显存)",
+        "M2 门控 1\n(8K 滑窗, 64 块)",
+        "M2 门控 3\n(8K 满槽, 64 块)",
+    ]
+    vals_b = [m1_net_mib, g1_net, g3_net]
+    cols_b = [native_gray, pass_green, proto_blue]
+    edges_b = ["#333333", "#145a14", "#144870"]
+    bars_b = ax_b.bar(xb, vals_b, width=0.52, color=cols_b, edgecolor=edges_b, linewidth=[0.8, 1.5, 1.4])
+
+    b_txts = [
+        f"{m1_net_mib:,.0f} MiB\n(总峰 {m1_total_gib:.2f} GiB)",
+        f"{g1_net:,.0f} MiB\n(降 {(1.0 - g1_net / m1_net_mib) * 100:.1f}% | 压 {m1_net_mib / g1_net:.1f} 倍)",
+        f"{g3_net:,.0f} MiB\n(降 {(1.0 - g3_net / m1_net_mib) * 100:.1f}% | 压 {m1_net_mib / g3_net:.1f} 倍)",
+    ]
+    b_cols = ["#444444", "#145a14", "#144870"]
+    for bar, txt, col in zip(bars_b, b_txts, b_cols):
+        ax_b.text(
+            bar.get_x() + bar.get_width() / 2.0,
+            bar.get_height() + 30.0,
+            txt,
             ha="center",
             va="bottom",
-            fontsize=7.8,
-            color="#1b4f72",
+            fontsize=8.2,
+            fontweight="bold",
+            color=col,
         )
-    ax_lat.set_xticks(x)
-    ax_lat.set_xticklabels(case_labels)
-    ax_lat.set_ylim(0, max(max(nat_p95), max(pro_p95)) * 1.28)
-    ax_lat.set_ylabel("Decode TPOT Median / P95 Whisker (ms)")
-    ax_lat.set_title("Decode TPOT & Prefill Latency (pf = prefill ms)")
-    ax_lat.legend(loc="upper left", frameon=True)
+    ax_b.set_xticks(xb)
+    ax_b.set_xticklabels(labels_b, fontsize=8.8)
+    ax_b.set_xlim(-0.55, 2.55)
+    ax_b.set_ylim(0, 1780)
+    ax_b.set_ylabel("剔除模型权重后的 8K 解码净增显存（MiB，越少越好）")
+    ax_b.set_title("(b) 8K 解码稳态净增显存对比（MiB，越少越好）", pad=10)
+    ax_b.set_xlabel(
+        "注：已扣除 15.26 GiB 固定模型权重；按总显存峰值口径，\n"
+        "8K 解码从 17,011 MiB 压至 15,786–15,794 MiB（净省约 1.20 GiB）",
+        fontsize=8.1,
+        labelpad=9,
+        color="#333333",
+    )
+    _style_clean_ax(ax_b)
 
-    # Bottom-right: Peak HBM Memory (Allocated & Reserved, GiB)
-    ax_mem = axes[1, 1]
-    w_m = 0.19
-    nat_alloc = [cases[k]["native_perf"]["e2e_peak_allocated_mib"] / 1024.0 for k in case_order]
-    nat_res = [cases[k]["native_perf"]["e2e_peak_reserved_mib"] / 1024.0 for k in case_order]
-    pro_alloc = [cases[k]["proto_perf"]["e2e_peak_allocated_mib"] / 1024.0 for k in case_order]
-    pro_res = [cases[k]["proto_perf"]["e2e_peak_reserved_mib"] / 1024.0 for k in case_order]
+    # Panel (c): 8K decode generation speed (tokens/s)
+    g1_tpot = g1["tpot"]["median_ms"]
+    g3_tpot = g3["tpot"]["median_ms"]
+    g1_tps = 1000.0 / g1_tpot
+    g3_tps = 1000.0 / g3_tpot
 
-    m1 = ax_mem.bar(x - 1.5 * w_m, nat_alloc, width=w_m, color="#5d6d7e", label="Native Peak Alloc")
-    m2 = ax_mem.bar(x - 0.5 * w_m, nat_res, width=w_m, color="#aeb6bf", label="Native Peak Reserved")
-    m3 = ax_mem.bar(x + 0.5 * w_m, pro_alloc, width=w_m, color="#2e86c1", label="Proto Peak Alloc")
-    m4 = ax_mem.bar(x + 1.5 * w_m, pro_res, width=w_m, color="#85c1e9", label="Proto Peak Reserved")
+    xc = np.arange(3)
+    labels_c = [
+        "M1 8K 全量\n(544 块全量计算)",
+        "M2 门控 1\n(8K 滑窗稀疏)",
+        "M2 门控 3\n(8K 满槽稀疏)",
+    ]
+    vals_c = [m1_tps, g1_tps, g3_tps]
+    bars_c = ax_c.bar(xc, vals_c, width=0.52, color=cols_b, edgecolor=edges_b, linewidth=[0.8, 1.5, 1.4])
+    c_txts = [
+        f"{m1_tps:.1f} 词/秒\n({m1_tpot_ms:.1f} ms/词)",
+        f"{g1_tps:.1f} 词/秒\n(快 {g1_tps / m1_tps:.2f} 倍 | {g1_tpot:.1f} ms)",
+        f"{g3_tps:.1f} 词/秒\n(快 {g3_tps / m1_tps:.2f} 倍 | {g3_tpot:.1f} ms)",
+    ]
+    for bar, txt, col in zip(bars_c, c_txts, b_cols):
+        ax_c.text(
+            bar.get_x() + bar.get_width() / 2.0,
+            bar.get_height() + 0.35,
+            txt,
+            ha="center",
+            va="bottom",
+            fontsize=8.2,
+            fontweight="bold",
+            color=col,
+        )
+    ax_c.set_xticks(xc)
+    ax_c.set_xticklabels(labels_c, fontsize=8.8)
+    ax_c.set_xlim(-0.55, 2.55)
+    ax_c.set_ylim(0, 18.8)
+    ax_c.set_ylabel("8K 解码生成速度（词/秒，越高越好）")
+    ax_c.set_title("(c) 8K 解码生成速度对比（词/秒，越高越好）", pad=10)
+    ax_c.set_xlabel(
+        "注：四个门控的常规解码速度均稳定在 13.8–14.0 词/秒（71.3–72.6 ms/词），\n"
+        "含硬盘突发冷读时的尾延迟构成分析见图 3",
+        fontsize=8.1,
+        labelpad=9,
+        color="#333333",
+    )
+    _style_clean_ax(ax_c)
 
-    for bars_g in (m1, m2, m3, m4):
-        for bar in bars_g:
-            ax_mem.text(
-                bar.get_x() + bar.get_width() / 2,
-                bar.get_height() + 0.25,
-                f"{bar.get_height():.2f}",
-                ha="center",
-                va="bottom",
-                fontsize=7.2,
-                rotation=90,
-            )
-    ax_mem.set_xticks(x)
-    ax_mem.set_xticklabels(case_labels)
-    ax_mem.set_ylim(0, max(max(nat_res), max(pro_res)) * 1.24)
-    ax_mem.set_ylabel("Peak HBM Memory (GiB)")
-    ax_mem.set_title("End-to-End Peak HBM Allocated vs Reserved")
-    ax_mem.legend(loc="upper left", ncol=2, frameon=True, fontsize=8)
-
-    status_tag = "PASS" if data.get("pass_gate_m1") else "FAIL"
     fig.suptitle(
-        f"Stage M1: Paged Full KV Cache Alignment & Performance ({status_tag})",
-        fontsize=13,
+        f"阶段 M2 实验总览（海光 K100_AI · Qwen3-8B）：三层分级缓存 100% 零误差通过四门控，"
+        f"8K 净显存压缩 {m1_net_mib / g1_net:.1f} 倍、提速 {g1_tps / m1_tps:.2f} 倍",
+        y=0.965,
+        fontsize=12.4,
         fontweight="bold",
+    )
+    fig.text(
+        0.5,
+        0.892,
+        "统一对比条件：Qwen3-8B (BF16)  ｜  确定性贪心解码 (do_sample=False, seed=42)  ｜  "
+        "对比独立未分块稀疏基准 (Oracle)  ｜  硬盘直读 (O_DIRECT 禁用系统页缓存)",
+        ha="center",
+        va="center",
+        fontsize=9.1,
+        fontweight="bold",
+        color="#1f2328",
+        bbox=dict(boxstyle="round,pad=0.38", facecolor="#f4f6f8", edgecolor="#d0d7de", linewidth=0.9),
+    )
+    fig.savefig(out_path, dpi=200)
+    plt.close(fig)
+    return out_path
+
+
+def _draw_m2_lifecycle_tiers_fig(
+    gates: Dict[str, Any],
+    gate_order: List[tuple],
+    m1_net_mib: float,
+    out_path: Path,
+) -> Path:
+    """Figure 2: Net KV memory 3-stage drop via Archive & Switch + cross-tier DMA/SSD traffic."""
+    fig, (ax_mem, ax_tr) = plt.subplots(1, 2, figsize=(17.2, 6.4))
+    fig.subplots_adjust(top=0.78, bottom=0.20, left=0.055, right=0.985, wspace=0.22)
+
+    x = np.arange(len(gate_order))
+    gate_labels = [
+        "门控 1：8K 跳块\n(HBM 64块 / RAM 512块)",
+        "门控 2：2K 半尾块\n(HBM 32块 / RAM 128块)",
+        "门控 3：8K 满槽\n(HBM 64块 / RAM 512块)",
+        "门控 4：4K 三层 SSD\n(HBM 32块 / RAM 16块)",
+    ]
+
+    # Panel (a): Net HBM memory drop (Prefill Peak -> Post-Prefill -> Decode Peak)
+    bases = [
+        gates[gk]["profiler"]["memory_mib"]["init_allocated_mib"] - gates[gk]["pool_mib"]["hbm_pool_mib"]
+        for gk, _ in gate_order
+    ]
+    pf_pk = [
+        round(gates[gk]["profiler"]["memory_mib"]["prefill_peak_allocated_mib"] - b + 1e-9, 1)
+        for (gk, _), b in zip(gate_order, bases)
+    ]
+    post_pf = [
+        round(gates[gk]["profiler"]["memory_mib"]["post_prefill_allocated_mib"] - b + 1e-9, 1)
+        for (gk, _), b in zip(gate_order, bases)
+    ]
+    dec_pk = [
+        round(gates[gk]["profiler"]["memory_mib"]["decode_peak_allocated_mib"] - b + 1e-9, 1)
+        for (gk, _), b in zip(gate_order, bases)
+    ]
+
+    w_m = 0.25
+    b_pf = ax_mem.bar(x - 0.27, pf_pk, width=w_m, color="#e15759", edgecolor="#7f1d1d", linewidth=0.9, label="Prefill 阶段峰值")
+    b_post = ax_mem.bar(x, post_pf, width=w_m, color="#f28e2b", edgecolor="#9c4200", linewidth=0.9, label="Prefill 结束（归档前）")
+    b_dec = ax_mem.bar(x + 0.27, dec_pk, width=w_m, color="#2b7bba", edgecolor="#144870", linewidth=1.2, label="归档切换后解码稳态峰值")
+
+    ax_mem.axhline(
+        m1_net_mib,
+        color="#666666",
+        linestyle="--",
+        linewidth=1.3,
+        zorder=2,
+        label=f"M1 8K 全量稳态净增（{m1_net_mib:,.0f} MiB）",
+    )
+    _annotate_grouped_bars(ax_mem, b_pf, [f"{v:,.0f}" for v in pf_pk], y_offset=35.0, color="#922b21", fontsize=8.0)
+    _annotate_grouped_bars(
+        ax_mem, b_post, [f"{v:,.0f}" for v in post_pf], y_offset=28.0, color="#9c4200", fontsize=8.0, white_bg=True
+    )
+    _annotate_grouped_bars(
+        ax_mem,
+        b_dec,
+        [f"{d:,.0f}\n(-{(1.0 - d / p) * 100:.0f}%)" for d, p in zip(dec_pk, post_pf)],
+        y_offset=35.0,
+        color="#144870",
+        fontsize=7.9,
+    )
+    ax_mem.set_xticks(x)
+    ax_mem.set_xticklabels(gate_labels, fontsize=8.8)
+    ax_mem.set_xlim(-0.55, 3.55)
+    ax_mem.set_ylim(0, 3200)
+    ax_mem.set_ylabel("剔除模型权重后的净增显存（MiB，越低越好）")
+    ax_mem.set_title("(a) 三阶段净增显存回落：Prefill 峰值 → 归档前 → 解码稳态（MiB）", pad=10)
+    ax_mem.legend(loc="upper right", ncol=2, fontsize=8.0, frameon=True)
+    ax_mem.set_xlabel(
+        "注：Archive & Switch 归档瞬间即释放 289–1,152 MiB（归档前 → Post-Switch），\n"
+        "解码期显存稳定锁定在固定池（72 / 144 MiB）+ 少量缓冲（7–20 MiB）",
+        fontsize=8.2,
+        labelpad=9,
+        color="#333333",
+    )
+    _style_clean_ax(ax_mem)
+
+    # Panel (b): Cross-tier offload traffic & HBM slot reuse summary
+    d2h_vals = [gates[gk]["profiler"]["traffic"]["d2h_mib"] for gk, _ in gate_order]
+    ssd_w_vals = [gates[gk]["profiler"]["traffic"]["ram_to_ssd_mib"] for gk, _ in gate_order]
+    w_t = 0.34
+    b_d2h = ax_tr.bar(
+        x - 0.19,
+        d2h_vals,
+        width=w_t,
+        color="#2b7bba",
+        edgecolor="#144870",
+        linewidth=1.1,
+        label="显存 → 内存归档与驱逐（D2H）",
+    )
+    b_ssd = ax_tr.bar(
+        x + 0.19,
+        ssd_w_vals,
+        width=w_t,
+        color="#f28e2b",
+        edgecolor="#9c4200",
+        linewidth=1.1,
+        label="内存 → SSD 溢出写盘（O_DIRECT）",
+    )
+    _annotate_grouped_bars(
+        ax_tr,
+        b_d2h,
+        [f"{v:,.0f} MiB" for v in d2h_vals],
+        y_offset=22.0,
+        color="#144870",
+        fontsize=8.2,
+    )
+    for bar, v in zip(b_ssd, ssd_w_vals):
+        cx = bar.get_x() + bar.get_width() / 2.0
+        if v > 0:
+            ax_tr.text(cx, v + 22.0, f"{v:,.0f} MiB", ha="center", va="bottom", fontsize=8.2, fontweight="bold", color="#9c4200")
+        else:
+            ax_tr.text(cx, 24.0, "未落盘\n(0)", ha="center", va="bottom", fontsize=7.8, color="#7f8c8d")
+
+    for idx_g, (gk, _) in enumerate(gate_order):
+        g = gates[gk]
+        hits = g["profiler"]["tier_hits"]
+        tr = g["profiler"]["traffic"]
+        reuse = g["profiler"]["hbm_slot_reuse_count"]
+        if hits["ssd_hits"] == 0 and hits["ram_hits"] == 0:
+            pill = f"HBM 槽复用 {reuse} 次\n全 HBM 命中 ({hits['hbm_hits']} 次)"
+            fc, ec = "#f4f6f8", "#bdc3c7"
+        else:
+            pill = (
+                f"HBM 槽复用 {reuse} 次\n"
+                f"RAM 命中 {hits['ram_hits']} 次 | SSD 读 {tr['ssd_to_ram_mib']:.1f} MiB\n"
+                f"H2D 晋升 {tr['h2d_mib']:.1f} MiB"
+            )
+            fc, ec = "#f5eef8", "#8e44ad"
+        top_y = max(d2h_vals[idx_g], ssd_w_vals[idx_g])
+        ax_tr.text(
+            x[idx_g],
+            top_y + 135.0 if top_y > 400 else 360.0,
+            pill,
+            ha="center",
+            va="bottom",
+            fontsize=7.9,
+            fontweight="bold",
+            color="#1f2328",
+            bbox=dict(boxstyle="round,pad=0.30", facecolor=fc, edgecolor=ec, linewidth=0.9),
+        )
+
+    ax_tr.set_xticks(x)
+    ax_tr.set_xticklabels(gate_labels, fontsize=8.8)
+    ax_tr.set_xlim(-0.55, 3.55)
+    ax_tr.set_ylim(0, 1620)
+    ax_tr.set_ylabel("跨层搬运数据量（MiB）")
+    ax_tr.set_title("(b) 跨层级卸载流量（MiB）与 HBM 物理槽复用统计", pad=10)
+    ax_tr.legend(loc="upper center", ncol=2, fontsize=8.3, frameon=True)
+    ax_tr.set_xlabel(
+        "注：门控 1–3 内存池充足故无需写盘；门控 4 刻意收紧内存至 16 块（36 MiB），\n"
+        "迫使 225 块（506.3 MiB）真实溢出至 NVMe SSD 并验证冷盘换回闭环",
+        fontsize=8.2,
+        labelpad=9,
+        color="#333333",
+    )
+    _style_clean_ax(ax_tr)
+
+    model_base_mib = float(np.median(bases))
+    fig.suptitle(
+        "阶段 M2 核心机制：Archive & Switch 显存瞬间回落，以及跨显存 / 内存 / 硬盘三级搬运流量",
+        y=0.965,
+        fontsize=12.6,
+        fontweight="bold",
+    )
+    fig.text(
+        0.5,
+        0.892,
+        f"口径说明：左图已剔除模型权重底噪（{model_base_mib:,.1f} MiB = {model_base_mib / 1024.0:.2f} GiB），"
+        "从 0 线性展示 KV 显存的“峰→落→稳”全周期；右图展示各门控跨层搬运量与槽复用",
+        ha="center",
+        va="center",
+        fontsize=9.0,
+        fontweight="bold",
+        color="#1f2328",
+        bbox=dict(boxstyle="round,pad=0.38", facecolor="#f4f6f8", edgecolor="#d0d7de", linewidth=0.9),
+    )
+    fig.savefig(out_path, dpi=200)
+    plt.close(fig)
+    return out_path
+
+
+def _draw_m2_gate4_latency_fig(
+    gates: Dict[str, Any],
+    gate_order: List[tuple],
+    m1_tpot_ms: float,
+    out_path: Path,
+) -> Path:
+    """Figure 3: Gate 4 48-step swapback timeline, routine vs burst breakdown, and 4-gate TPOT tail."""
+    fig, (ax_tl, ax_io, ax_tp) = plt.subplots(1, 3, figsize=(17.6, 6.4))
+    fig.subplots_adjust(top=0.78, bottom=0.19, left=0.055, right=0.985, wspace=0.25)
+
+    g4 = gates["gate4_cold_ssd_and_ram_swapback"]
+    events = g4["profiler"]["hbm_slot_reuse_events_sample"]
+
+    # Panel (a): Gate 4 48-step 3-tier swapback timeline
+    steps_tail: Dict[int, int] = {}
+    steps_ram: Dict[int, int] = {}
+    steps_ssd: Dict[int, int] = {}
+    for ev in events:
+        st = int(ev["step"])
+        rs = ev["new_reason"]
+        if rs == "new_tail":
+            steps_tail[st] = steps_tail.get(st, 0) + 1
+        elif rs == "promote_ram":
+            steps_ram[st] = steps_ram.get(st, 0) + 1
+        elif rs == "promote_ssd":
+            steps_ssd[st] = steps_ssd.get(st, 0) + 1
+
+    bw = 1.8
+    if steps_tail:
+        ax_tl.bar(
+            list(steps_tail.keys()),
+            list(steps_tail.values()),
+            width=bw,
+            color="#8c969e",
+            edgecolor="#333333",
+            linewidth=0.8,
+            label=f"新开尾块复用（共 {sum(steps_tail.values())} 块）",
+        )
+    if steps_ram:
+        ax_tl.bar(
+            list(steps_ram.keys()),
+            list(steps_ram.values()),
+            width=bw,
+            color="#2ca02c",
+            edgecolor="#145a14",
+            linewidth=1.1,
+            label=f"内存 RAM 命中换回（共 {sum(steps_ram.values())} 块 / 11.3 MiB）",
+        )
+    if steps_ssd:
+        ax_tl.bar(
+            list(steps_ssd.keys()),
+            list(steps_ssd.values()),
+            width=bw,
+            color="#8e44ad",
+            edgecolor="#4a235a",
+            linewidth=1.1,
+            label=f"O_DIRECT SSD 冷读换回（共 {sum(steps_ssd.values())} 块 / 31.5 MiB）",
+        )
+
+    tl_notes = [
+        (11, steps_ram.get(11, 0), "2块\nRAM", "#145a14"),
+        (19, steps_ssd.get(19, 0), "6块\nSSD", "#4a235a"),
+        (27, steps_ssd.get(27, 0), "8块 SSD\n(最大突发)", "#4a235a"),
+        (37, steps_ram.get(37, 0), "3块 RAM\n(二次找回)", "#145a14"),
+    ]
+    for sx, sy, stxt, scol in tl_notes:
+        if sy > 0:
+            ax_tl.text(sx, sy + 0.25, stxt, ha="center", va="bottom", fontsize=7.9, fontweight="bold", color=scol)
+
+    ax_tl.set_xlim(-1.5, 50.0)
+    ax_tl.set_ylim(0, 12.0)
+    ax_tl.set_xticks([1, 11, 17, 19, 27, 33, 37, 48])
+    ax_tl.set_xticklabels(["1", "11", "17", "19", "27", "33", "37", "48"], fontsize=8.5)
+    ax_tl.set_yticks([0, 2, 4, 6, 8, 10])
+    ax_tl.set_ylabel("单步 HBM 物理槽复用块数（块）")
+    ax_tl.set_title("(a) 门控 4 解码期 48 步三级槽复用时间线（块/步）", pad=10)
+    ax_tl.legend(loc="upper left", fontsize=7.8, frameon=True)
+    ax_tl.set_xlabel(
+        "注：第 27 步突发召回 8 个冷块将热块挤入内存；第 37 步再次访问时\n"
+        "直接从内存找回 3 块（零硬盘读），完整跑通三层换入换出闭环",
+        fontsize=8.1,
+        labelpad=9,
+        color="#333333",
+    )
+    _style_clean_ax(ax_tl)
+
+    # Panel (b): Gate 4 single-step latency breakdown (Routine Median vs 8-block SSD Burst P99)
+    lat = g4["profiler"]["latency_ms"]
+    med_fwd = float(lat["t_model_forward"]["median_ms"])
+    med_tot = float(lat["t_step_total"]["median_ms"])
+    med_sched = max(0.0, med_tot - med_fwd)
+
+    p99_fwd = float(lat["t_model_forward"]["p99_ms"])
+    p99_evict = float(lat["t_evict_d2h"]["p99_ms"])
+    p99_ssd = float(lat["t_fetch_ssd_to_ram"]["p99_ms"])
+    p99_h2d = float(lat["t_fetch_ram_to_hbm"]["p99_ms"])
+    p99_tot = float(lat["t_step_total"]["p99_ms"])
+    p99_sched = max(0.0, p99_tot - (p99_fwd + p99_evict + p99_ssd + p99_h2d))
+    p99_io = p99_evict + p99_ssd + p99_h2d
+
+    x_io = np.arange(2)
+    w_io = 0.46
+    comp_specs = [
+        ("模型前向计算（Attn + MLP）", [med_fwd, p99_fwd], "#2b7bba", "#144870"),
+        ("驱逐写回（D2H / RAM 落盘）", [0.0, p99_evict], "#f28e2b", "#9c4200"),
+        ("O_DIRECT SSD 冷盘读取", [0.0, p99_ssd], "#8e44ad", "#4a235a"),
+        ("内存晋升回显存（H2D）", [0.0, p99_h2d], "#2ca02c", "#145a14"),
+        ("选块与循环调度开销", [med_sched, p99_sched], "#b0bec5", "#546e7a"),
+    ]
+    bottoms = np.zeros(2, dtype=np.float64)
+    for clabel, cvals, ccol, cedg in comp_specs:
+        arr = np.asarray(cvals, dtype=np.float64)
+        ax_io.bar(x_io, arr, bottom=bottoms, width=w_io, color=ccol, edgecolor=cedg, linewidth=0.9, label=clabel)
+        bottoms += arr
+
+    ax_io.text(0, med_fwd * 0.50, f"模型前向\n{med_fwd:.1f} ms\n(跨层 I/O = 0)", ha="center", va="center", fontsize=8.1, fontweight="bold", color="white")
+    ax_io.text(0, med_tot + 2.5, f"{med_tot:.1f} ms", ha="center", va="bottom", fontsize=8.7, fontweight="bold", color="#144870")
+
+    ax_io.text(1, p99_fwd * 0.50, f"模型前向 {p99_fwd:.1f} ms", ha="center", va="center", fontsize=8.0, fontweight="bold", color="white")
+    ax_io.text(1, p99_fwd + p99_evict * 0.50, f"驱逐 {p99_evict:.1f} ms", ha="center", va="center", fontsize=7.7, fontweight="bold", color="white")
+    ax_io.text(1, p99_fwd + p99_evict + p99_ssd * 0.50, f"读盘 {p99_ssd:.1f}", ha="center", va="center", fontsize=7.5, fontweight="bold", color="white")
+    ax_io.text(1, p99_tot + 2.5, f"{p99_tot:.1f} ms\n(跨层 I/O +{p99_io:.1f} ms)", ha="center", va="bottom", fontsize=8.3, fontweight="bold", color="#4a235a")
+
+    ax_io.set_xticks(x_io)
+    ax_io.set_xticklabels(["常规解码步\n(中位数)", "8 块 SSD 突发步\n(P99 极端回捞)"], fontsize=9.0)
+    ax_io.set_xlim(-0.55, 1.55)
+    ax_io.set_ylim(0, 148)
+    ax_io.set_ylabel("单步内部耗时拆解（毫秒，越短越好）")
+    ax_io.set_title("(b) 门控 4 单步耗时拆解：常规步 vs 突发步（毫秒）", pad=10)
+    ax_io.legend(loc="upper left", ncol=1, fontsize=7.7, frameon=True)
+    ax_io.set_xlabel(
+        f"注：常规步几乎零 I/O 开销（仅 {lat['t_select']['median_ms']:.2f} ms 选块）；\n"
+        f"极端 8 块并发冷读步才叠加约 {p99_io:.1f} ms 真实搬运耗时",
+        fontsize=8.1,
+        labelpad=9,
+        color="#333333",
+    )
+    _style_clean_ax(ax_io)
+
+    # Panel (c): All 4 gates Decode TPOT Median / P95 / Max
+    xc = np.arange(len(gate_order))
+    c_labels = ["门控 1\n8K 跳块", "门控 2\n2K 半尾块", "门控 3\n8K 满槽", "门控 4\n4K 硬盘换回"]
+    t_med = [gates[gk]["tpot"]["median_ms"] for gk, _ in gate_order]
+    t_p95 = [gates[gk]["tpot"]["p95_ms"] for gk, _ in gate_order]
+    t_max = [gates[gk]["tpot"]["max_ms"] for gk, _ in gate_order]
+
+    bars_c = ax_tp.bar(
+        xc,
+        t_med,
+        width=0.46,
+        color="#2b7bba",
+        edgecolor="#144870",
+        linewidth=1.3,
+        label="解码中位耗时（TPOT）",
+    )
+    for idx_c in range(len(gate_order)):
+        ax_tp.plot([xc[idx_c], xc[idx_c]], [t_med[idx_c], t_max[idx_c]], color="#333333", linewidth=1.6, zorder=3)
+    ax_tp.plot(
+        xc,
+        t_p95,
+        linestyle="None",
+        marker="o",
+        markersize=6.8,
+        color="#f28e2b",
+        markeredgecolor="#9c4200",
+        markeredgewidth=1.0,
+        zorder=4,
+        label="P95 尾延迟",
+    )
+    ax_tp.plot(
+        xc,
+        t_max,
+        linestyle="None",
+        marker="D",
+        markersize=6.8,
+        color="#d62728",
+        markeredgecolor="#7f1d1d",
+        markeredgewidth=1.0,
+        zorder=5,
+        label="极端单步峰值（Max）",
+    )
+    ax_tp.axhline(
+        m1_tpot_ms,
+        color="#666666",
+        linestyle="--",
+        linewidth=1.3,
+        label=f"M1 8K 全量中位（{m1_tpot_ms:.1f} ms）",
+    )
+
+    for idx_c, (bar, m_v, p95_v, max_v) in enumerate(zip(bars_c, t_med, t_p95, t_max)):
+        ax_tp.text(
+            bar.get_x() + bar.get_width() / 2.0,
+            m_v * 0.48,
+            f"中位\n{m_v:.1f}",
+            ha="center",
+            va="center",
+            fontsize=8.0,
+            fontweight="bold",
+            color="white",
+        )
+        max_lbl = f"Max {max_v:.1f}\n(8块SSD突发)" if idx_c == 3 else f"Max {max_v:.1f}"
+        ax_tp.text(
+            xc[idx_c],
+            max_v + 3.0,
+            max_lbl,
+            ha="center",
+            va="bottom",
+            fontsize=7.9,
+            fontweight="bold",
+            color="#922b21",
+        )
+        if max_v - p95_v >= 6.0:
+            ax_tp.text(
+                xc[idx_c] + 0.14,
+                p95_v,
+                f"P95 {p95_v:.1f}",
+                ha="left",
+                va="center",
+                fontsize=7.4,
+                fontweight="bold",
+                color="#9c4200",
+            )
+
+    ax_tp.set_xticks(xc)
+    ax_tp.set_xticklabels(c_labels, fontsize=8.8)
+    ax_tp.set_xlim(-0.55, 3.58)
+    ax_tp.set_ylim(0, 146)
+    ax_tp.set_ylabel("单步解码耗时（毫秒/词，越低越稳）")
+    ax_tp.set_title("(c) 四门控单步解码耗时：中位 / P95 / 最大值（毫秒）", pad=10)
+    ax_tp.legend(loc="upper left", ncol=2, fontsize=7.5, frameon=True)
+    ax_tp.set_xlabel(
+        "注：四门控中位（71.3–72.6 ms）与 P95（74.1–77.3 ms）均远低于 M1 8K 全量；\n"
+        "仅门控 4 人为制造的 8 块 SSD 并发冷读步出现 109.2 ms 瞬时峰值",
+        fontsize=8.1,
+        labelpad=9,
+        color="#333333",
+    )
+    _style_clean_ax(ax_tp)
+
+    fig.suptitle(
+        "阶段 M2 门控 4 深度拆解：三层冷热块换入换出时间线、突发冷读耗时构成与四门控尾延迟",
+        y=0.965,
+        fontsize=12.6,
+        fontweight="bold",
+    )
+    fig.text(
+        0.5,
+        0.892,
+        "门控 4 压力设定：4K 输入（256 块）  ｜  HBM 仅 32 块 (72 MiB) + 内存仅 16 块 (36 MiB) + O_DIRECT NVMe SSD  ｜  "
+        "48 步解码全程 49/49 零误差",
+        ha="center",
+        va="center",
+        fontsize=9.1,
+        fontweight="bold",
+        color="#1f2328",
+        bbox=dict(boxstyle="round,pad=0.38", facecolor="#f4f6f8", edgecolor="#d0d7de", linewidth=0.9),
     )
     fig.savefig(out_path, dpi=200)
     plt.close(fig)
@@ -394,164 +1566,47 @@ def plot_m1(
 
 
 def plot_m2(
-    verify_path: Path = Path("/workspace/results/m2_verification.json"),
-    out_path: Path = Path("/workspace/results/figures/m2_verification_summary.png"),
-) -> Path:
-    """Plot M2 4-phase HBM lifecycle, 3-tier traffic/slot-reuse, and TPOT vs latency spikes."""
+    verify_path: Path = _PROJECT_ROOT / "results" / "m2_verification.json",
+    out_path: Path = _PROJECT_ROOT / "results" / "figures" / "m2_verification_summary.png",
+    m1_path: Path = _PROJECT_ROOT / "results" / "m1_alignment.json",
+) -> List[Path]:
+    """Generate 3 intuitive Simplified Chinese figures for Stage M2 from saved verification JSON."""
+    _configure_cjk_font()
     data = json.loads(verify_path.read_text(encoding="utf-8"))
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-
     gates = data["gates"]
+    out_dir = out_path.parent
+    out_dir.mkdir(parents=True, exist_ok=True)
+
     gate_order = [
-        ("gate1_8k_skip_blocks", "Gate 1\n8K Skip\n(HBM=64)"),
-        ("gate2_partial_tail_cross_boundaries", "Gate 2\n2055 Tail\n(HBM=32)"),
-        ("gate3_constrained_hbm_slot_reuse", "Gate 3\n8K Reuse\n(W=59,HBM=64)"),
-        ("gate4_cold_ssd_and_ram_swapback", "Gate 4\n4K Cold SSD\n(RAM=16)"),
+        ("gate1_8k_skip_blocks", "门控 1\n8K 跳块"),
+        ("gate2_partial_tail_cross_boundaries", "门控 2\n2K 半尾块"),
+        ("gate3_constrained_hbm_slot_reuse", "门控 3\n8K 满槽"),
+        ("gate4_cold_ssd_and_ram_swapback", "门控 4\n4K 硬盘换回"),
     ]
-    labels = [lbl for _, lbl in gate_order]
-    x = np.arange(len(gate_order))
 
-    fig, axes = plt.subplots(1, 3, figsize=(17.2, 5.4), constrained_layout=True)
+    if m1_path.exists():
+        m1_8k = json.loads(m1_path.read_text(encoding="utf-8"))["cases"]["long_8k"]
+        m1_base = m1_8k["proto_perf"]["engine_init_allocated_mib"] - m1_8k["proto_perf"]["hbm_pool_mib"]
+        m1_dec_mib = m1_8k["proto_perf"]["decode_peak_allocated_mib"]
+        m1_net_mib = m1_dec_mib - m1_base
+        m1_total_gib = m1_dec_mib / 1024.0
+        m1_tpot_ms = m1_8k["proto_perf"]["tpot"]["median_ms"]
+    else:
+        m1_net_mib = 1385.95
+        m1_total_gib = 16.61
+        m1_tpot_ms = 99.210
+    m1_tps = 1000.0 / m1_tpot_ms
 
-    # Panel 1: 4-Phase HBM Allocated Memory (GiB)
-    ax_mem = axes[0]
-    w_m = 0.2
-    phases = [
-        ("Prefill Peak", "prefill_peak_allocated_mib", "#d62728"),
-        ("Post-Prefill", "post_prefill_allocated_mib", "#ff7f0e"),
-        ("Post-Switch", "post_switch_allocated_mib", "#2ca02c"),
-        ("Decode Peak", "decode_peak_allocated_mib", "#1f77b4"),
-    ]
-    max_gib = 0.0
-    for idx_p, (p_label, key, color) in enumerate(phases):
-        vals = [gates[gk]["profiler"]["memory_mib"][key] / 1024.0 for gk, _ in gate_order]
-        max_gib = max(max_gib, max(vals))
-        bars = ax_mem.bar(x + (idx_p - 1.5) * w_m, vals, width=w_m, color=color, label=p_label)
-        for bar in bars:
-            ax_mem.text(
-                bar.get_x() + bar.get_width() / 2,
-                bar.get_height() + 0.12,
-                f"{bar.get_height():.2f}",
-                ha="center",
-                va="bottom",
-                fontsize=7.0,
-                rotation=90,
-            )
-
-    ax_mem.axhline(16.61, color="#5d6d7e", linestyle=":", linewidth=1.3, label="M1 8K Full Decode (16.61 GiB)")
-    ax_mem.set_xticks(x)
-    ax_mem.set_xticklabels(labels)
-    ax_mem.set_ylim(14.0, max_gib + 1.65)
-    ax_mem.set_ylabel("HBM Allocated Memory (GiB)")
-    ax_mem.set_title("4-Phase HBM Memory Lifecycle")
-    ax_mem.legend(loc="upper right", fontsize=7.6, frameon=True)
-
-    # Panel 2: Tier Traffic (MiB) & HBM Slot Reuses / Cold Hits
-    ax_traf = axes[1]
-    w_t = 0.2
-    tr_series = [
-        ("D2H Evict/Archive", "d2h_mib", "#1f77b4"),
-        ("RAM->SSD Spill", "ram_to_ssd_mib", "#ff7f0e"),
-        ("SSD->RAM Read", "ssd_to_ram_mib", "#9467bd"),
-        ("H2D Promote", "h2d_mib", "#2ca02c"),
-    ]
-    max_traf = 1.0
-    for idx_t, (t_label, t_key, color) in enumerate(tr_series):
-        vals = [gates[gk]["profiler"]["traffic"][t_key] for gk, _ in gate_order]
-        max_traf = max(max_traf, max(vals))
-        bars = ax_traf.bar(x + (idx_t - 1.5) * w_t, vals, width=w_t, color=color, label=t_label)
-        for bar in bars:
-            h = bar.get_height()
-            if h > 0:
-                ax_traf.text(
-                    bar.get_x() + bar.get_width() / 2,
-                    h + 15.0,
-                    f"{h:.0f}",
-                    ha="center",
-                    va="bottom",
-                    fontsize=7.0,
-                    rotation=90,
-                )
-
-    for idx_g, (gk, _) in enumerate(gate_order):
-        g = gates[gk]
-        hits = g["profiler"]["tier_hits"]
-        reuse = g["profiler"]["hbm_slot_reuse_count"]
-        top_y = max(g["profiler"]["traffic"][k] for _, k, _ in tr_series)
-        badge = f"Reuse={reuse}\nH/R/S={hits['hbm_hits']}/{hits['ram_hits']}/{hits['ssd_hits']}"
-        ax_traf.text(
-            x[idx_g],
-            top_y + 115.0 if top_y > 800 else max(top_y + 135.0, 260.0),
-            badge,
-            ha="center",
-            va="bottom",
-            fontsize=7.4,
-            fontweight="bold",
-            color="#222222",
-            bbox={"boxstyle": "round,pad=0.22", "facecolor": "#f4f6f7", "edgecolor": "#bdc3c7"},
-        )
-
-    ax_traf.set_xticks(x)
-    ax_traf.set_xticklabels(labels)
-    ax_traf.set_ylim(0, max_traf * 1.32)
-    ax_traf.set_ylabel("Transferred Data Volume (MiB)")
-    ax_traf.set_title("Cross-Tier DMA / O_DIRECT SSD Traffic")
-    ax_traf.legend(loc="upper center", ncol=2, fontsize=7.6, frameon=True)
-
-    # Panel 3: Decode TPOT & Sparse-Oracle Alignment Badges
-    ax_lat = axes[2]
-    w_l = 0.25
-    tpot_med = [gates[gk]["tpot"]["median_ms"] for gk, _ in gate_order]
-    tpot_p95 = [gates[gk]["tpot"]["p95_ms"] for gk, _ in gate_order]
-    tpot_max = [gates[gk]["tpot"]["max_ms"] for gk, _ in gate_order]
-
-    b1 = ax_lat.bar(x - w_l, tpot_med, width=w_l, color="#1f77b4", label="Median TPOT")
-    b2 = ax_lat.bar(x, tpot_p95, width=w_l, color="#ff7f0e", label="P95 TPOT")
-    b3 = ax_lat.bar(x + w_l, tpot_max, width=w_l, color="#d62728", label="Max TPOT (SSD Burst)")
-    for bars in (b1, b2, b3):
-        for bar in bars:
-            ax_lat.text(
-                bar.get_x() + bar.get_width() / 2,
-                bar.get_height() + 1.2,
-                f"{bar.get_height():.1f}",
-                ha="center",
-                va="bottom",
-                fontsize=7.2,
-                rotation=90,
-            )
-
-    for idx_g, (gk, _) in enumerate(gate_order):
-        al = gates[gk]["alignment"]
-        matches = f"{al['exact_token_matches']}/{al['total_tokens_compared']}\ndiff={al['max_abs_diff_overall']}"
-        ax_lat.text(
-            x[idx_g],
-            tpot_max[idx_g] + 15.0,
-            matches,
-            ha="center",
-            va="bottom",
-            fontsize=7.4,
-            fontweight="bold",
-            color="#196f3d",
-            bbox={"boxstyle": "round,pad=0.22", "facecolor": "#eafaf1", "edgecolor": "#82e0aa"},
-        )
-
-    ax_lat.axhline(99.21, color="#5d6d7e", linestyle=":", linewidth=1.3, label="M1 8K Full Med (99.2 ms)")
-    ax_lat.set_xticks(x)
-    ax_lat.set_xticklabels(labels)
-    ax_lat.set_ylim(0, max(tpot_max) * 1.33)
-    ax_lat.set_ylabel("Decode Latency per Token (ms)")
-    ax_lat.set_title("Decode TPOT & 100% Sparse Oracle Match")
-    ax_lat.legend(loc="upper left", ncol=2, fontsize=7.4, frameon=True)
-
-    status_tag = "PASS" if data.get("pass_gate_m2") else "FAIL"
-    fig.suptitle(
-        f"Stage M2: 3-Tier KV Cache + Sliding Window & Anchors Verification ({status_tag})",
-        fontsize=13,
-        fontweight="bold",
+    overview_path = _draw_m2_overview_fig(
+        gates, gate_order, m1_net_mib, m1_total_gib, m1_tps, m1_tpot_ms, out_path
     )
-    fig.savefig(out_path, dpi=200)
-    plt.close(fig)
-    return out_path
+    lifecycle_path = _draw_m2_lifecycle_tiers_fig(
+        gates, gate_order, m1_net_mib, out_dir / "m2_hbm_lifecycle_and_tiers.png"
+    )
+    gate4_path = _draw_m2_gate4_latency_fig(
+        gates, gate_order, m1_tpot_ms, out_dir / "m2_gate4_ssd_swapback_latency.png"
+    )
+    return [overview_path, lifecycle_path, gate4_path]
 
 
 def plot_m3(
@@ -2439,13 +3494,13 @@ def main() -> int:
         if p0.exists():
             generated.append(plot_m0(microbench_path=p0))
     if args.stage in ("m1", "all"):
-        p1 = Path("/workspace/results/m1_alignment.json")
+        p1 = _PROJECT_ROOT / "results" / "m1_alignment.json"
         if p1.exists():
-            generated.append(plot_m1(alignment_path=p1))
+            generated.extend(plot_m1(alignment_path=p1))
     if args.stage in ("m2", "all"):
-        p2 = Path("/workspace/results/m2_verification.json")
+        p2 = _PROJECT_ROOT / "results" / "m2_verification.json"
         if p2.exists():
-            generated.append(plot_m2(verify_path=p2))
+            generated.extend(plot_m2(verify_path=p2, m1_path=_PROJECT_ROOT / "results" / "m1_alignment.json"))
     if args.stage in ("m3", "all"):
         p3 = Path("/workspace/results/m3_dynamic_check.json")
         if p3.exists():

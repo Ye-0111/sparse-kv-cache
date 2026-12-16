@@ -8,7 +8,7 @@
 
 ## 0. 一句话先看全局结论
 
-M0 跑通并量化了本机的全部物理边界，**不仅拿到了干净可信的硬件速率阶梯（HBM → Pinned RAM ~13 GiB/s → NVMe Cold Read ~1.79 GiB/s）和 `Qwen3-8B` 8K/32K 基线，还提前挖出了海光 DCU 上 PyTorch 2.5.1 + Transformers 4.57.1 的一个决定性隐藏陷阱（`enable_gqa=True` 导致原生 `sdpa` 在 32K OOM）**——这一发现直接为 M1–M4 的适配器实现扫清了最大障碍。
+M0 跑通并量化了本机的全部物理边界，**不仅拿到了干净可信的硬件速率阶梯（HBM → Pinned RAM ~13 GiB/s → NVMe Cold Read ~1.74 GiB/s）和 `Qwen3-8B` 8K/32K 基线，还提前挖出了海光 DCU 上 PyTorch 2.5.1 + Transformers 4.57.1 的一个决定性隐藏陷阱（`enable_gqa=True` 导致原生 `sdpa` 在 32K OOM）**——这一发现直接为 M1–M4 的适配器实现扫清了最大障碍。
 
 ---
 
